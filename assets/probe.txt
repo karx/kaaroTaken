@@ -1,0 +1,1 @@
+kaaroTaken latency probe. This file exists only to be fetched from this site’s own origin.
