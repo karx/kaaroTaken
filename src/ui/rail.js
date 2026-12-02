@@ -21,7 +21,7 @@ export function createRail(groups, fileEl) {
     ol.append(h('li', {}, a));
   }
   const nav = h('nav', { class: 'ex-rail', 'aria-label': 'Exhibit index', dataset: { on: '0' } }, ol);
-  document.body.append(nav);
+  fileEl.prepend(nav); // fixed-position, but in the tab order where the file starts
 
   if ('IntersectionObserver' in window) {
     new IntersectionObserver(([e]) => { nav.dataset.on = e.isIntersecting ? '1' : '0'; }, { rootMargin: '-30% 0px -30% 0px' }).observe(fileEl);
