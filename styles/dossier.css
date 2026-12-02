@@ -318,6 +318,43 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .share__status { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-geo); min-height: 1.5em; }
 @media (max-width: 860px) { .share__grid { grid-template-columns: 1fr; } }
 
+/* ── your card (PNG built in the tab, per-field switches) ───────────── */
+.mycard { margin-top: var(--k-s12); padding: var(--k-s8) 0 0; border-top: 1px solid var(--k-border-strong); display: grid; gap: var(--k-s6); }
+.mycard [hidden] { display: none !important; }
+.mycard__head { display: grid; gap: var(--k-s2); max-width: var(--k-measure); }
+.mycard__title { font: 800 var(--k-fs-2xl)/1.1 var(--k-sans); letter-spacing: -0.02em; color: var(--k-body); }
+.mycard__title em { font-style: normal; color: var(--k-data); }
+.mycard__lede, .mycard__wait { color: var(--k-body); }
+.mycard__wait { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-dim-text); }
+.mycard__grid { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--k-s8); align-items: start; }
+.mycard__preview { margin: 0; display: grid; gap: var(--k-s2); position: sticky; top: calc(var(--k-topbar) + var(--k-s4)); }
+.mycard__preview img { width: 100%; height: auto; aspect-ratio: 1200 / 630; background: var(--k-bg); border: 1px solid var(--k-border-strong); }
+.mycard__preview figcaption { font-size: var(--k-fs-xs); color: var(--k-dim-text); }
+.mycard__panel { display: grid; gap: var(--k-s4); }
+.mycard__set { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--k-s2); }
+.mycard__set legend { padding: 0; margin-bottom: var(--k-s2); }
+.mycard__bulk { display: flex; gap: var(--k-s2); }
+.mycard__bulk .k-btn { min-height: 36px; }
+.mycard__fields { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--k-border); }
+.mycard__fields li { border-bottom: 1px solid var(--k-border); }
+.mycard__field { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--k-s3); align-items: start; min-height: var(--k-tap); padding: var(--k-s2) 0; cursor: pointer; }
+.mycard__text { display: grid; gap: 2px; min-width: 0; }
+.mycard__line { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--k-s1) var(--k-s3); min-width: 0; }
+.mycard__name { font: 600 var(--k-fs-xs)/1.4 var(--k-font); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--k-label); min-width: 11ch; }
+.mycard__value { font-size: var(--k-fs-sm); color: var(--k-data); overflow-wrap: anywhere; min-width: 0; }
+.mycard__hint { font-size: var(--k-fs-xs); line-height: 1.45; color: var(--k-dim-text); }
+.mycard__field:has(input:not(:checked)) .mycard__value { color: var(--k-dim-text); text-decoration: line-through; text-decoration-thickness: 1px; }
+/* The switch: a real checkbox, so keyboard, label click and assistive tech all work. */
+.mycard__sw { appearance: none; -webkit-appearance: none; margin: 2px 0 0; width: 40px; height: 22px; flex: 0 0 auto; background: var(--k-card); border: 1px solid var(--k-border-strong); position: relative; cursor: pointer; transition: border-color var(--k-fast), background-color var(--k-fast); }
+.mycard__sw::before { content: ""; position: absolute; top: 3px; left: 3px; width: 14px; height: 14px; background: var(--k-dim-text); transition: transform var(--k-fast) var(--k-ease), background-color var(--k-fast); }
+.mycard__sw:checked { border-color: var(--k-select); background: rgba(0, 204, 204, 0.12); }
+.mycard__sw:checked::before { transform: translateX(18px); background: var(--k-select); }
+.mycard__field:hover .mycard__sw { border-color: var(--k-select); }
+.mycard__note { font-size: var(--k-fs-sm); line-height: 1.55; color: var(--k-dim-text); max-width: 60ch; }
+.mycard__note strong { color: var(--k-body); font-weight: 600; }
+@media (max-width: 900px) { .mycard__grid { grid-template-columns: 1fr; } .mycard__preview { position: static; } }
+@media (prefers-reduced-motion: reduce) { .mycard__sw, .mycard__sw::before { transition: none; } }
+
 /* ── noscript + footer ──────────────────────────────────────────────── */
 .noscript { display: grid; gap: var(--k-s4); }
 .noscript h2 { font: 800 var(--k-fs-2xl) var(--k-sans); color: var(--k-data); }

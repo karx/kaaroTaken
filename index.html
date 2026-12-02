@@ -11,7 +11,7 @@
   <meta name="theme-color" content="#000000">
   <meta name="color-scheme" content="dark">
 
-  <!-- kaaroShare: static, generic card. Never contains a visitor's data. -->
+  <!-- kaaroShare: static, generic OG card and link. Never contains a visitor's data. (The optional "Your card" PNG is built in the tab by the visitor, from lines they choose.) -->
   <meta property="og:type" content="website">
   <meta property="og:site_name" content="kaaro">
   <meta property="og:title" content="taken. — what your browser gave away">
@@ -167,6 +167,7 @@
           <li><span class="claims__k">Sent</span><span>Nothing. The only requests after loading are five timing probes to this site’s own <span class="k-mono">assets/probe.txt</span>, which carry no data.</span></li>
           <li><span class="claims__k">Stored</span><span>Nothing. No cookies, no localStorage, no IndexedDB, no service worker. We read whether storage is available; we never write to it.</span></li>
           <li><span class="claims__k">Third parties</span><span>None. No analytics, fonts, CDNs or STUN servers. A Content-Security-Policy blocks connections to any other origin.</span></li>
+          <li><span class="claims__k">Your card</span><span>If you make one, the PNG is drawn in this tab from the lines you switch on, and goes only where you save or send it. We never see it.</span></li>
           <li><span class="claims__k">Prompts</span><span>None, unless you press the motion button. Permissions are queried, not requested.</span></li>
           <li><span class="claims__k">Still seen</span><span>Like every website, the host (GitHub Pages or Netlify) receives your IP address, User-Agent and the time in its standard server logs when you load the page. We don’t read those logs.</span></li>
         </ul>
@@ -192,7 +193,7 @@
       <header class="section-head">
         <p class="k-eyebrow">Pass it on</p>
         <h2 id="share-title" class="section-title">Show someone their file.</h2>
-        <p class="section-lede">Sharing sends the link and this card. It never includes your results, and they wouldn’t be in it anyway: their browser will tell its own story.</p>
+        <p class="section-lede">The link and this card are the same for everyone. They never include your results: the person who opens them gets their own file.</p>
       </header>
       <div class="share__grid">
         <img class="share__card" src="assets/og/kaarotaken-og.jpg" width="1200" height="630" alt="The share card: a black case file headed “taken.” with redacted lines." loading="lazy" decoding="async">
@@ -208,6 +209,36 @@
           <div class="share__qr" id="qr-panel" hidden></div>
           <p class="share__url k-mono" id="share-url"></p>
           <p class="share__status" id="share-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+      <div class="mycard" id="card-section" aria-labelledby="card-title">
+        <header class="mycard__head">
+          <p class="k-eyebrow">Your card <span class="k-tag">optional</span></p>
+          <h3 id="card-title" class="mycard__title">Or send them <em>your</em> file.</h3>
+          <p class="mycard__lede">An image of your own results, drawn in this tab. Nothing is uploaded and nothing goes in the link: the PNG is built on your device from the lines you leave switched on. Hidden lines are left out of the image, not blurred.</p>
+        </header>
+        <p class="mycard__wait" id="card-wait">The file is still being assembled. The card unlocks when it closes.</p>
+        <div class="mycard__grid" id="card-form" hidden>
+          <figure class="mycard__preview">
+            <img id="card-preview" width="1200" height="630" alt="Your share card, loading." decoding="async">
+            <figcaption>This preview is the exact PNG you’ll save or share, 2× resolution.</figcaption>
+          </figure>
+          <div class="mycard__panel">
+            <fieldset class="mycard__set">
+              <legend class="k-eyebrow">Show on the card</legend>
+              <div class="mycard__bulk">
+                <button class="k-btn" id="card-all" type="button" disabled>Show all</button>
+                <button class="k-btn" id="card-none" type="button" disabled>Hide all</button>
+              </div>
+              <ul class="mycard__fields" id="card-fields"></ul>
+            </fieldset>
+            <p class="mycard__note"><strong>“One in N” doesn’t change when you hide a line.</strong> It stays your full estimate from every signal this page read, because recomputing it from what’s left would let a reader work out how much you hid. The card says how many details are withheld, never which.</p>
+            <div class="share__actions">
+              <button class="k-btn k-btn--accent" id="card-download" type="button" disabled><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Save PNG</button>
+              <button class="k-btn" id="card-share" type="button" disabled hidden><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Share image</button>
+            </div>
+            <p class="share__status" id="card-status" role="status" aria-live="polite"></p>
+          </div>
         </div>
       </div>
     </section>
