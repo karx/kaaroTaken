@@ -29,9 +29,15 @@ export function createTracker() {
   };
   const push = (arr, v) => { arr.push(v); if (arr.length > MAX) arr.shift(); };
 
+  // The visitor's own recent path, relative to the window, for the trail drawing.
+  // In memory only, capped, and never part of the download.
+  const trail = [];
   addEventListener('pointermove', (e) => {
     input();
     const p = st.pointer;
+    const tp = { x: e.clientX / (innerWidth || 1), y: e.clientY / (innerHeight || 1) };
+    const lt = trail.at(-1);
+    if (!lt || Math.hypot(tp.x - lt.x, tp.y - lt.y) > 0.002) { trail.push(tp); if (trail.length > 400) trail.shift(); }
     const now = e.timeStamp || performance.now();
     if (p.last) {
       const dx = e.clientX - p.last.x, dy = e.clientY - p.last.y, dt = now - p.last.t;
@@ -154,5 +160,5 @@ export function createTracker() {
     return () => subs.delete(fn);
   }
 
-  return { snapshot, subscribe, watchTyping, enableMotion };
+  return { snapshot, subscribe, watchTyping, enableMotion, trail: () => trail };
 }

@@ -212,6 +212,12 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .live__v { font-size: var(--k-fs-xl); font-weight: 600; color: var(--k-geo); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
 .live__spark { width: 100%; height: 28px; color: var(--k-geo); opacity: 0.8; }
 .live__note { font-size: var(--k-fs-sm); color: var(--k-dim-text); line-height: 1.5; }
+.live--trail { grid-column: span 2; }
+.live__trail { aspect-ratio: 16 / 9; border: 1px solid var(--k-border); background: var(--k-bg) repeating-linear-gradient(0deg, transparent 0 15px, var(--k-border) 15px 16px); color: var(--k-geo); }
+.live__trail-svg { width: 100%; height: 100%; opacity: 0.85; }
+@media (max-width: 560px) { .live--trail { grid-column: auto; } }
+/* Touch screens barely emit a path (scrolling cancels it), so skip the trail there. */
+@media (hover: none) { .live--trail { display: none; } }
 .live-extra { display: grid; grid-template-columns: 3fr 2fr; gap: var(--k-s6); margin-top: var(--k-s8) !important; }
 .typing, .motion { display: grid; gap: var(--k-s3); align-content: start; }
 .typing textarea {
