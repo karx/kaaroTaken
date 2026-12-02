@@ -4,7 +4,7 @@
  */
 import { bigWords, h } from '../lib/util.js';
 import { INTERNET_USERS } from '../lib/entropy.js';
-import { countTo } from './decrypt.js';
+import { countTo } from './reveal.js';
 
 export function renderVerdict({ hash, est, entries, groups }) {
   const body = document.getElementById('verdict-body');

@@ -65,7 +65,10 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .hero__from { max-width: 58ch; padding: var(--k-s3) var(--k-s4); border-left: 2px solid var(--k-label); background: var(--k-panel); color: var(--k-label); font: 600 var(--k-fs-md)/1.5 var(--k-font); }
 .hero__facts { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1px; background: var(--k-border); border: 1px solid var(--k-border); max-width: 1040px; }
 .hero__fact { display: grid; gap: var(--k-s2); padding: var(--k-s4); background: var(--k-panel); min-width: 0; }
-.hero__fact-v { font: 600 var(--k-fs-lg)/1.35 var(--k-font); color: var(--k-data); overflow-wrap: anywhere; min-height: 2.7em; }
+.hero__fact { align-content: start; }
+.hero__fact-v { font: 600 var(--k-fs-lg)/1.35 var(--k-font); color: var(--k-data); overflow-wrap: anywhere; min-height: 2.7em; font-variant-numeric: tabular-nums; }
+.hero__fact-v:has(+ .hero__fact-sub) { min-height: 0; }
+.hero__fact-sub { font-size: var(--k-fs-sm); line-height: 1.4; color: var(--k-dim-text); }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--k-s3); }
 .hero__fine { color: var(--k-dim-text); font: 400 var(--k-fs-sm)/1.5 var(--k-font); }
 @media (max-width: 720px) {
@@ -78,6 +81,18 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 /* redaction placeholder */
 .redact { color: var(--k-border-strong) !important; letter-spacing: -0.05em; user-select: none; overflow: hidden; white-space: nowrap; animation: k-scan 1.6s steps(8) infinite; }
 @keyframes k-scan { 50% { color: #2a2a10; } }
+
+/* redaction swipe: a marker bar in the text's own colour peels off, left to
+   right, line by line. Without the animation the bar has zero width. */
+.ink {
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  background: linear-gradient(currentColor, currentColor) right center / 0% 100% no-repeat;
+}
+.ink.is-swiping { animation: k-unredact var(--swipe-ms, 560ms) var(--k-ease) both; }
+@keyframes k-unredact {
+  0%, 28% { background-size: 100% 100%; }
+  100% { background-size: 0% 100%; }
+}
 
 /* ── exhibits ────────────────────────────────────────────────────────── */
 .exhibit-index { list-style: none; margin: var(--k-s4) 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: var(--k-s2); }

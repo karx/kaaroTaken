@@ -52,8 +52,10 @@ function facts(signal, reading) {
     setFact('gpu', r || 'a GPU that declined to name itself');
   }
   if (signal.id === 'locale.timezone') {
-    const t = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
-    setFact('clock', `${t} in ${reading.value.tz.replace(/_/g, ' ')}`);
+    const d = new Date();
+    const off = -d.getTimezoneOffset();
+    const utc = `UTC${off < 0 ? '−' : '+'}${String(Math.floor(Math.abs(off) / 60)).padStart(2, '0')}:${String(Math.abs(off) % 60).padStart(2, '0')}`;
+    setFact('clock', d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), `${reading.value.tz.replace(/_/g, ' ')} · ${utc}`);
   }
   if (signal.id === 'screen.size') setFact('screen', `${reading.value.w} × ${reading.value.h} at ${devicePixelRatio}×`);
 }

@@ -4,7 +4,7 @@
  * scroll into view.
  */
 import { h } from '../lib/util.js';
-import { decrypt } from './decrypt.js';
+import { unredact } from './reveal.js';
 
 export const level = (bits) => (bits >= 4.5 ? 'hi' : bits >= 2 ? 'mid' : 'lo');
 const LEVEL_WORD = { hi: 'High', mid: 'Medium', lo: 'Low' };
@@ -64,7 +64,7 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     if (!c || c.text == null || c.revealed) return;
     c.revealed = true;
     c.valueEl.classList.remove('redact');
-    decrypt(c.valueEl, c.text);
+    unredact(c.valueEl, c.text);
   }
 
   function fill(id, reading, bits) {
