@@ -13,6 +13,7 @@ export function initDrift(signals, groups) {
   const root = document.getElementById('drift');
   const groupNo = Object.fromEntries(groups.map((g) => [g.id, g.no]));
   let mine = null; // { snap, code }
+  let now = {}; // id → this visit's raw display text, shown in the diff only (never in the code)
 
   const codeBox = h('input', { class: 'drift__code k-mono', id: 'drift-code', type: 'text', readonly: true, value: '', 'aria-label': 'Your fingerprint code', spellcheck: 'false' });
   const copyBtn = h('button', { class: 'k-btn', id: 'drift-copy', type: 'button' }, icon('link'), h('span', {}, 'Copy fingerprint'));
@@ -63,6 +64,7 @@ export function initDrift(signals, groups) {
     h('span', { class: 'drift__no k-mono' }, groupNo[r.group] || ''),
     h('span', { class: 'drift__label' }, r.label),
     h('span', { class: 'k-tag drift__tag' }, STATE_WORD[r.state]),
+    (r.state === 'changed' || r.state === 'new') && now[r.id] != null ? h('span', { class: 'drift__now k-mono' }, h('span', { class: 'k-eyebrow' }, 'Now'), ' ', now[r.id]) : null,
     r.why && r.state !== 'same' ? h('span', { class: 'drift__why' }, `${r.volatile ? 'Volatile' : 'Can drift'}: ${r.why}.`) : null);
 
   function block(title, tally, rows, volatile) {
@@ -97,7 +99,8 @@ export function initDrift(signals, groups) {
   return {
     async ready(profile) {
       const readings = {};
-      for (const [id, r] of Object.entries(profile.readings)) readings[id] = r.value;
+      now = {};
+      for (const [id, r] of Object.entries(profile.readings)) { readings[id] = r.value; now[id] = String(r.display ?? JSON.stringify(r.value)); }
       const snap = await snapshot(signals, readings, profile.hash);
       mine = { snap, code: encode(signals, snap) };
       codeBox.value = mine.code;

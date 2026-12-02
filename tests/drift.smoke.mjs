@@ -75,6 +75,10 @@ for (const vp of [
   check(changed.some((l) => /window|viewport/i.test(l)) || (await B.page.$$eval('.drift__block[data-kind="volatile"] .drift__row[data-state="changed"]', (e) => e.length)) > 0, 'a volatile attribute (window size) shows as changed');
   check(changed.some((l) => /zone|time/i.test(l)), 'the time zone shows as changed');
   check((await B.page.$$eval('.drift__block[data-kind="volatile"] .drift__why', (e) => e.length)) > 0, 'volatile rows say why they wander');
+  const nowTz = await B.page.$$eval('.drift__row[data-state="changed"]', (rows) => rows.filter((r) => /Time zone/.test(r.querySelector('.drift__label').textContent)).map((r) => r.querySelector('.drift__now')?.textContent || ''));
+  check(nowTz.length === 1 && /Europe\/Berlin/.test(nowTz[0]), `changed rows show the current raw value (“${nowTz[0] || ''}”)`);
+  check(!B.code.includes('Berlin') && !B.code.includes('Europe'), 'the raw value is on screen but not in the copied code');
+  check((await B.page.$$eval('.drift__row[data-state="same"] .drift__now', (e) => e.length)) === 0, 'matched rows carry no value line');
   await shot(B.page, `${vp.name}-drift-diff`);
 
   const C = await visit(vp.a);

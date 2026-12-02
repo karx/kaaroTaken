@@ -90,6 +90,7 @@
 .drift__list { list-style: none; margin: 0; padding: 0; display: grid; }
 .drift__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--k-s1) var(--k-s3); align-items: baseline; padding: var(--k-s2) 0; border-bottom: 1px solid var(--k-border); font-size: var(--k-fs-md); }
 .drift__no { font-size: var(--k-fs-xs); color: var(--k-label); }
+.drift__now { grid-column: 2 / -1; font-size: var(--k-fs-sm); line-height: 1.5; color: var(--k-data); overflow-wrap: anywhere; white-space: pre-wrap; }
 .drift__why { grid-column: 2 / -1; font-size: var(--k-fs-sm); color: var(--k-dim-text); }
 .drift__row[data-state="changed"] .drift__tag { color: var(--k-label); border-color: var(--k-label); }
 .drift__same summary { cursor: pointer; display: flex; align-items: center; min-height: var(--k-tap); font: 600 var(--k-fs-xs)/1 var(--k-font); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--k-dim-text); }
