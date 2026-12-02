@@ -3,7 +3,7 @@
 @page { margin: 14mm; }
 * { color: #000 !important; background: transparent !important; box-shadow: none !important; animation: none !important; transition: none !important; }
 html, body { background: #fff !important; font-size: 11pt; }
-.k-topbar, .k-skip, .drift, .k-verdict-link, .ex-rail, .hero__actions, .hero__reading, .behaviour, .share, .k-footer, .verify .k-btn, .exhibit-index, .card__why-sum, .card__raw, .card__probe, .method, .computed { display: none !important; }
+.k-topbar, .k-skip, .drift, .k-verdict-link, .ex-rail, .hero__actions, .hero__reading, .behaviour, .share, .k-footer, .verify .k-btn, .exhibit-index, .card__why-sum, .card__raw, .card__probe, .method, .computed, .cheater { display: none !important; }
 main > section { padding: 0 0 8mm !important; border: 0 !important; }
 main > section > * { max-width: none !important; }
 .hero { min-height: 0 !important; padding: 0 0 6mm !important; }
