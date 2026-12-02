@@ -173,81 +173,96 @@ for (const vp of [
   logs.length ? fail(`console:\n    ${logs.join('\n    ')}`) : ok('clean console');
   await ctx.close();
 }
-// ── Cheater overlay (spike): forced trigger, both motion modes, then a simulated real detection ──
-for (const motion of ['no-preference', 'reduce']) {
-  const calm = motion === 'reduce';
-  console.log(`\ncheater overlay · ${calm ? 'prefers-reduced-motion: reduce' : 'motion allowed'}`);
-  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });
-  const page = await ctx.newPage();
-  const logs = []; const reqs = [];
-  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/^No available adapters\.$/.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); });
-  page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
-  page.on('request', (r) => reqs.push(r.url()));
-  await page.goto(BASE + '?cheater=1', { waitUntil: 'load' });
-  await page.waitForSelector('#cheater', { timeout: 10000 }).catch(() => fail('overlay never appeared with ?cheater=1'));
-  const attrs = await page.$eval('#cheater', (e) => ({ role: e.getAttribute('role'), modal: e.getAttribute('aria-modal'), motion: e.dataset.motion, labelled: !!document.getElementById(e.getAttribute('aria-labelledby')) }));
-  attrs.role === 'dialog' && attrs.modal === 'true' && attrs.labelled ? ok('overlay is a labelled modal dialog') : fail(`dialog attrs: ${JSON.stringify(attrs)}`);
-  attrs.motion === (calm ? 'calm' : 'fly') ? ok(`data-motion=${attrs.motion}`) : fail(`data-motion=${attrs.motion}`);
-  const signal = await page.textContent('#cheater-signal');
-  /^Signal: /.test(signal) ? ok(`signal line: “${signal.trim()}”`) : fail(`signal line: ${signal}`);
-  const anim = await page.evaluate(() => {
-    const names = [...document.getAnimations()]
-      .filter((a) => a.effect?.target?.closest?.('.cheater, .cheater__flyer') || a.effect?.target?.classList?.contains?.('cheater'))
-      .map((a) => a.animationName)
-      .filter(Boolean);
-    const moving = names.filter((n) => /fly|flap|bob|sweep|trail|card(?!-fade)|gleam/i.test(n) && !/fade|veil/i.test(n));
-    return {
-      flyer: getComputedStyle(document.querySelector('.cheater__flyer')).animationName,
-      card: getComputedStyle(document.querySelector('.cheater__card')).animationName,
-      wing: getComputedStyle(document.querySelector('.cu-wing')).animationName,
-      sweep: getComputedStyle(document.querySelector('.cheater__sweep-bar')).animationName,
-      names,
-      moving,
-      infinite: document.getAnimations().filter((a) => a.effect?.target?.closest?.('.cheater') && a.effect.getComputedTiming().iterations === Infinity).length,
-    };
-  });
-  if (calm) {
-    const fades = /fade|veil/.test(`${anim.flyer} ${anim.card}`);
-    const noMove = anim.moving.length === 0 && !/fly|flap|bob|sweep|trail/.test(`${anim.flyer} ${anim.card} ${anim.wing} ${anim.sweep}`);
-    (fades && noMove && anim.infinite === 0) ? ok('reduced smooth motion: slow fades only, no flight, flap, sweep or loops') : fail(`reduced motion still moves: ${JSON.stringify(anim)}`);
-  } else {
-    (anim.flyer.includes('fly') && anim.wing.includes('flap') && anim.sweep.includes('sweep')) ? ok('motion allowed: veil, sweep, unicorn fly-in and wing flap are on') : fail(`fly animations missing: ${JSON.stringify(anim)}`);
+// ── Cheater overlay (spike): both reveals × both motion modes (forced trigger), then a simulated real detection ──
+// ?reveal=redact|flip picks the reveal; no param (or an unknown one) falls back to the default, redact.
+const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);
+for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', 'redact'], ['sideways', 'redact']]) {
+  for (const motion of ['no-preference', 'reduce']) {
+    if (!['redact', 'flip'].includes(reveal) && motion === 'reduce') continue; // fallback cases: one mode is enough
+    const calm = motion === 'reduce';
+    const qs = `?cheater=1${reveal ? `&reveal=${reveal}` : ''}`;
+    console.log(`\ncheater overlay · ${qs} → ${want} · ${calm ? 'prefers-reduced-motion: reduce' : 'motion allowed'}`);
+    const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });
+    const page = await ctx.newPage();
+    const logs = []; const reqs = [];
+    page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/^No available adapters\.$/.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); });
+    page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
+    page.on('request', (r) => reqs.push(r.url()));
+    await page.goto(BASE + qs, { waitUntil: 'load' });
+    await page.waitForSelector('#cheater', { timeout: 10000 }).catch(() => fail('overlay never appeared with ?cheater=1'));
+    const attrs = await page.$eval('#cheater', (e) => ({ role: e.getAttribute('role'), modal: e.getAttribute('aria-modal'), motion: e.dataset.motion, reveal: e.dataset.reveal, labelled: !!document.getElementById(e.getAttribute('aria-labelledby')), described: !!document.getElementById(e.getAttribute('aria-describedby')) }));
+    attrs.role === 'dialog' && attrs.modal === 'true' && attrs.labelled && attrs.described ? ok('overlay is a labelled, described modal dialog') : fail(`dialog attrs: ${JSON.stringify(attrs)}`);
+    attrs.reveal === want ? ok(`data-reveal=${attrs.reveal}`) : fail(`data-reveal=${attrs.reveal}, wanted ${want}`);
+    attrs.motion === (calm ? 'calm' : 'full') ? ok(`data-motion=${attrs.motion}`) : fail(`data-motion=${attrs.motion}`);
+    const signal = await page.textContent('#cheater-signal');
+    /^Signal: /.test(signal) ? ok(`signal line: “${signal.trim()}”`) : fail(`signal line: ${signal}`);
+    (await page.$$('.cheater__flyer, .cheater__sweep, .cheater__spark, .cu')).length === 0 ? ok('no leftover flyer markup from the first motion pass') : fail('leftover flyer markup present');
+    const ids = await page.evaluate(() => { const all = [...document.querySelectorAll('[id]')].map((e) => e.id); return all.filter((x, i) => all.indexOf(x) !== i); });
+    ids.length ? fail(`duplicate ids (clone leaked ids): ${ids}`) : ok('no duplicate ids');
+    // What is animating: only transform/opacity; reduced motion has no transform at all and no loops.
+    const anim = await page.evaluate(() => {
+      const list = document.getAnimations().filter((a) => a.effect?.target?.closest?.('.cheater') || a.effect?.target?.id === 'cheater');
+      const props = new Set(); const names = new Set();
+      for (const a of list) { names.add(a.animationName); for (const kf of a.effect.getKeyframes()) Object.keys(kf).forEach((k) => props.add(k)); }
+      return { names: [...names], props: [...props], infinite: list.filter((a) => a.effect.getComputedTiming().iterations === Infinity).length, count: list.length };
+    });
+    const bad = anim.props.filter((k) => !['offset', 'easing', 'composite', 'computedOffset', 'transform', 'opacity'].includes(k));
+    bad.length ? fail(`animates more than transform/opacity: ${bad}`) : ok(`animation properties: ${anim.props.filter((k) => !['offset', 'easing', 'composite', 'computedOffset'].includes(k)).join(' + ')} only`);
+    anim.infinite === 0 ? ok('no infinite loops') : fail(`${anim.infinite} infinite animations`);
+    const moves = anim.props.some((k) => MOVES.has(k));
+    if (calm) moves ? fail(`reduced motion still moves: ${JSON.stringify(anim)}`) : ok('reduced smooth motion: crossfades only (no transform in any keyframe)');
+    else moves && anim.names.some((n) => (want === 'flip' ? /cheater-flip/ : /cheater-rbar/).test(n)) ? ok(`motion allowed: ${anim.names.filter((n) => /flip|rbar/.test(n)).join(', ')} running`) : fail(`full-motion animation missing: ${JSON.stringify(anim)}`);
+    if (want === 'redact') {
+      const r = await page.evaluate(() => ({ bars: document.querySelectorAll('.rbar').length, stamp: document.querySelector('.cheater__stamp')?.textContent, inView: [...document.querySelectorAll('.rbar')].every((b) => { const r = b.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }) }));
+      r.bars >= 1 && r.bars <= 56 && r.inView ? ok(`${r.bars} redaction bars laid over on-screen text`) : fail(`bars: ${JSON.stringify(r)}`);
+      /^Subject is inspecting the file\.$/.test(r.stamp || '') ? ok('one stamp bar: “Subject is inspecting the file.”') : fail(`stamp: ${r.stamp}`);
+    } else {
+      const r = await page.evaluate(() => ({ title: document.getElementById('cheater-title').textContent, no: document.querySelector('.cheater__back .exhibit__no')?.textContent, cards: document.querySelectorAll('.cheater__back .card').length, raw: document.querySelector('.cheater__back .card__raw pre')?.textContent || '', backface: getComputedStyle(document.querySelector('.cheater__face--front')).backfaceVisibility, front: document.querySelector('.cheater__face--front').inert, copy: !!document.querySelector('.cheater__back #cheater-copy'), close: document.querySelector('.cheater__back #cheater-close')?.textContent }));
+      r.no === 'Exhibit 0' && /You, looking/.test(r.title) && r.cards >= 1 && /via/.test(r.raw) && r.copy ? ok(`back face: ${r.no}, “${r.title}”, ${r.cards} signal card(s) with raw measurement, Copy diagnostics`) : fail(`back face: ${JSON.stringify(r)}`);
+      r.backface === 'hidden' && r.front ? ok('front face is backface-hidden and inert') : fail(`front face: ${JSON.stringify(r)}`);
+      r.close === 'Flip it back' ? ok('a way to flip back: “Flip it back”') : fail(`close label: ${r.close}`);
+    }
+    (await page.evaluate(() => document.activeElement?.id)) === 'cheater-close' ? ok('focus moves into the dialog') : fail('focus did not move into the dialog');
+    (await page.evaluate(() => document.querySelector('main').inert)) ? ok('page behind is inert') : fail('page behind is not inert');
+    (await page.evaluate(() => !!document.getElementById('cheater-announce'))) ? ok('aria-live announcement region present') : fail('no aria-live region');
+    let escaped = 0;
+    for (let i = 0; i < 9; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement) && !document.activeElement.closest('[inert]')))) escaped++; }
+    for (let i = 0; i < 3; i++) { await page.keyboard.press('Shift+Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement) && !document.activeElement.closest('[inert]')))) escaped++; }
+    escaped ? fail(`focus escaped the dialog ${escaped}×`) : ok('focus is trapped (Tab and Shift+Tab)');
+    if (!calm && reveal) {
+      await page.emulateMedia({ reducedMotion: 'reduce' });
+      const switched = await page.waitForFunction(() => document.getElementById('cheater')?.dataset.motion === 'calm', { timeout: 2000 }).then(() => true).catch(() => false);
+      switched ? ok('live prefers-reduced-motion change sets data-motion=calm') : fail('live reduced-motion change was not honoured');
+      await page.waitForTimeout(300);
+      const moved = await page.evaluate(() => document.getAnimations().filter((a) => a.effect?.target?.closest?.('.cheater')).some((a) => a.effect.getKeyframes().some((k) => 'transform' in k)));
+      moved ? fail('still animating transform after live calm') : ok('after the live switch nothing moves (transform-free crossfades)');
+    }
+    await page.click('#cheater .cheater__why summary');
+    /Window size delta|Forced/.test(await page.textContent('#cheater .cheater__why')) || want === 'flip' ? ok('“How we know” opens') : fail('How we know is empty');
+    await page.keyboard.press('Escape');
+    const gone = await page.waitForFunction(() => !document.getElementById('cheater'), { timeout: 3000 }).then(() => true).catch(() => false);
+    gone && !(await page.evaluate(() => document.querySelector('main').inert)) ? ok('Esc dismisses (after the leave animation) and un-inerts the page') : fail('Esc did not dismiss');
+    await page.evaluate(() => window.kaaroTaken.devtools.simulate('forced')); await page.waitForTimeout(400);
+    (await page.$$('#cheater')).length === 0 ? ok('shown once per page load (in memory only)') : fail('overlay re-opened after dismissal');
+    // the dismiss button path
+    const page2 = await ctx.newPage();
+    await page2.goto(BASE + qs); await page2.waitForSelector('#cheater');
+    await page2.click('#cheater-close');
+    if (want === 'flip' && !calm) {
+      const rev = await page2.evaluate(() => getComputedStyle(document.querySelector('.cheater__leaf')).animationName);
+      rev === 'cheater-flip-back' ? ok('dismiss reverses the flip (cheater-flip-back)') : fail(`leave animation: ${rev}`);
+    }
+    const gone2 = await page2.waitForFunction(() => !document.getElementById('cheater'), { timeout: 3000 }).then(() => true).catch(() => false);
+    gone2 ? ok('button dismisses (after the leave animation)') : fail('button did not dismiss');
+    await page2.close();
+    const cookies = await ctx.cookies();
+    const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);
+    cookies.length || stored ? fail('overlay stored something') : ok('overlay stores nothing');
+    const foreign = reqs.filter((u) => !u.startsWith(new URL(BASE).origin) && !u.startsWith('data:') && !u.startsWith('blob:'));
+    foreign.length ? fail(`foreign requests: ${foreign}`) : ok('overlay makes no outside requests');
+    logs.length ? fail(`console:\n    ${logs.join('\n    ')}`) : ok('clean console');
+    await ctx.close();
   }
-  (await page.evaluate(() => document.activeElement?.id)) === 'cheater-close' ? ok('focus moves into the dialog') : fail('focus did not move into the dialog');
-  (await page.evaluate(() => document.querySelector('main').inert)) ? ok('page behind is inert') : fail('page behind is not inert');
-  let escaped = 0;
-  for (let i = 0; i < 9; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement)))) escaped++; }
-  for (let i = 0; i < 3; i++) { await page.keyboard.press('Shift+Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement)))) escaped++; }
-  escaped ? fail(`focus escaped the dialog ${escaped}×`) : ok('focus is trapped (Tab and Shift+Tab)');
-  if (!calm) {
-    await page.emulateMedia({ reducedMotion: 'reduce' });
-    const switched = await page.waitForFunction(() => document.getElementById('cheater')?.dataset.motion === 'calm', { timeout: 2000 }).then(() => true).catch(() => false);
-    switched ? ok('live prefers-reduced-motion change sets data-motion=calm') : fail('live reduced-motion change was not honoured');
-    await page.waitForTimeout(280);
-    const after = await page.evaluate(() => getComputedStyle(document.querySelector('.cheater__flyer')).animationName);
-    /fly/.test(after) ? fail(`flyer still flying after live calm: ${after}`) : ok(`after live calm, flyer animation is “${after}”`);
-  }
-  await page.click('#cheater summary');
-  /Window size delta|Forced/.test(await page.textContent('.cheater__why')) ? ok('“How we know” lists the signals with measurements') : fail('How we know is empty');
-  await page.keyboard.press('Escape');
-  const gone = await page.waitForFunction(() => !document.getElementById('cheater'), { timeout: 2000 }).then(() => true).catch(() => false);
-  gone && !(await page.evaluate(() => document.querySelector('main').inert)) ? ok('Esc dismisses (after the leave fade) and un-inerts the page') : fail('Esc did not dismiss');
-  await page.evaluate(() => window.kaaroTaken.devtools.simulate('forced')); await page.waitForTimeout(400);
-  (await page.$$('#cheater')).length === 0 ? ok('shown once per page load (in memory only)') : fail('overlay re-opened after dismissal');
-  // the "Dismiss" button path
-  const page2 = await ctx.newPage();
-  await page2.goto(BASE + '?cheater=1'); await page2.waitForSelector('#cheater');
-  await page2.click('#cheater-close');
-  const gone2 = await page2.waitForFunction(() => !document.getElementById('cheater'), { timeout: 2000 }).then(() => true).catch(() => false);
-  gone2 ? ok('button dismisses (after the leave fade)') : fail('button did not dismiss');
-  await page2.close();
-  const cookies = await ctx.cookies();
-  const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);
-  cookies.length || stored ? fail('overlay stored something') : ok('overlay stores nothing');
-  const foreign = reqs.filter((u) => !u.startsWith(new URL(BASE).origin) && !u.startsWith('data:') && !u.startsWith('blob:'));
-  foreign.length ? fail(`foreign requests: ${foreign}`) : ok('overlay makes no outside requests');
-  logs.length ? fail(`console:\n    ${logs.join('\n    ')}`) : ok('clean console');
-  await ctx.close();
 }
 
 console.log('\ndetection simulated: docked-DevTools window sizes (no ?cheater)');

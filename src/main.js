@@ -28,11 +28,12 @@ import { log, timer, record, records, entries as logEntries, banner, setDebug, i
 import { buildDiagnostics } from './lib/diagnostics.js';
 import { createDetector } from './devtools/detect.js';
 import { showCheater } from './ui/cheater.js';
+import { pickReveal } from './ui/reveal-plan.js';
 
 const VERSION = 'v1';
 const params = new URLSearchParams(location.search);
 banner();
-log('boot', 'page start', { version: VERSION, debug: isDebug(), cheaterForced: params.get('cheater') === '1' });
+log('boot', 'page start', { version: VERSION, debug: isDebug(), cheaterForced: params.get('cheater') === '1', reveal: pickReveal(location.search) });
 
 const PER_SIGNAL_TIMEOUT = 4000;
 const PACE_MS = reducedMotion() ? 0 : 70;
@@ -232,7 +233,7 @@ async function copyReport() {
 const detector = createDetector({
   debuggerProbe: params.get('detect')?.split(',').includes('debugger'),
   tableProbe: params.get('detect')?.split(',').includes('table'),
-  onChange(state) { if (state.opened) showCheater({ state, getReport: copyReport }); },
+  onChange(state) { if (state.opened) showCheater({ state, getReport: copyReport, reveal: pickReveal(location.search) }); },
 });
 detector.start();
 if (params.get('cheater') === '1') setTimeout(() => detector.simulate('forced'), 700);

@@ -8,71 +8,117 @@ Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS
 | Piece | Where |
 | --- | --- |
 | Six heuristics + noisy-OR combiner (`createDetector`) | `src/devtools/detect.js`, `src/devtools/debugger-worker.js` |
-| Full-page "Cheater" overlay, CSS-only motion (fly + reduced smooth motion) | `src/ui/cheater.js`, `styles/cheater.css`, tokens in `styles/tokens.css` |
+| Full-page "Cheater" overlay with two CSS-only reveals (`redact`, `flip`), each with a full-motion and a reduced-smooth-motion version | `src/ui/cheater.js`, `src/ui/reveal-plan.js`, `styles/cheater.css`, tokens in `styles/tokens.css` |
 | `[kaaroTaken]` structured logger, ring buffer, `?debug=1` | `src/lib/log.js` |
 | Copyable JSON report, `window.kaaroTaken.report()` | `src/lib/diagnostics.js`, `src/main.js` |
-| Unit tests (22) · smoke (overlay both motion modes, simulated detection) · axe with the overlay open | `tests/devtools.test.mjs`, `tests/smoke.mjs` |
+| Unit tests (65, incl. the reveal plan) · smoke (both reveals × both motion modes, `?reveal=` fallback, simulated detection) · axe with each overlay open | `tests/devtools.test.mjs`, `tests/reveal.test.mjs`, `tests/smoke.mjs` |
 
-The overlay: dark editorial, "We noticed you looking back." The whole viewport takes part. In full motion the dossier recedes, a veil dims the page, a red-black band sweeps the screen, and a unicorn glides in on a curved path with a soft trail; the card and its type then resolve in. Dismiss reverses the sequence. Under `prefers-reduced-motion: reduce` the same scene appears as a **reduced smooth motion** path: slow crossfades and tint only — no flight, scale, parallax or loops — and the preference is honoured live if it changes while the overlay is open (`data-motion="calm"`). It is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses after a leave fade). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage.
+The overlay is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses after the leave animation, a polite `aria-live` line announces the reveal). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage. The whole viewport takes part, and the page never gets a generated mascot: both reveals are made of things the site already uses.
+
+### Choosing a reveal: `?reveal=redact|flip`
+
+| | `redact` (**default**) · Concept 2, "Redaction reversed" | `flip` · Concept 3, "The file flips to your side" |
+| --- | --- | --- |
+| What happens | Every redaction bar on the page slides off at once, so for a moment you see what is under them. They then re-cover and **reconverge into ONE bar** across the centre, stamped **SUBJECT IS INSPECTING THE FILE.** The card (signal line, *Copy diagnostics*, dismiss) resolves under it. | The dossier turns 180° about a vertical axis (`perspective`, `rotateY`, `backface-visibility`) like a folder handed back across a desk. The back is **Exhibit 0: "You, looking."**, styled like the other exhibit cards, listing every DevTools signal that fired with its raw measurement, plus *Copy diagnostics*. *Flip it back* reverses the turn. |
+| Built from | The site's own marker-bar language (`.ink`, `k-unredact`): bars in the text's own colour, peeling right-edge first. Measured once from the live page (Range line boxes of headlines, facts and card values that are on screen, max 56 bars) | A static, inert, id-free copy of the dossier on the front of a viewport-sized leaf (same width, same scroll offset, sticky bars still work), and an Exhibit card on the back |
+| Cost | ~20–30 ms of main-thread work once at mount (measure + build). Nothing is cloned. | ~50–65 ms once at mount (clone of the page). 3D compositing for 1.5 s |
+| Failure mode | If nothing redactable is on screen there are no bars; the stamp still arrives | A very long page makes the clone heavier; custom properties set through the CSSOM are re-applied to the clone because CSP forbids `style=""` |
+| Unknown / missing `?reveal=` | falls back to `redact` | |
+
+**Recommendation: keep `redact` as the default and ship `flip` as the opt-in (`?reveal=flip`).** Redact is the one that is *about* the page: it uses the site's own vocabulary, shows the visitor something they came for (what is under the bars) and lands the joke in a single line. It is also the cheaper and safer build: no DOM clone, no 3D context, a faster path to a usable card (≈ 2.8 s against ≈ 2 s for flip, but with a payoff in the middle), and the reduced-motion version is a faithful crossfade of the same idea. Flip is the more theatrical, and its back face is more *useful* (it shows the raw measurements as an exhibit), but it duplicates the whole page into the overlay and is the one that would suffer on a low-end phone or a very long dossier. If you prefer drama over weight, switch `DEFAULT_REVEAL` in `src/ui/reveal-plan.js`.
+
+Renders: `docs/spike-devtools/*.jpg` (contact sheets of the stills from the headless run, 1440×900).
+
+![Redact, full motion](spike-devtools/redact-full.jpg)
+![Redact, reduced smooth motion](spike-devtools/redact-reduced.jpg)
+![Flip, full motion](spike-devtools/flip-full.jpg)
+![Flip, reduced smooth motion](spike-devtools/flip-reduced.jpg)
 
 ## Motion
 
-All motion is CSS (`styles/cheater.css`). JS only toggles `data-motion`, `data-leaving`, `data-settled`, `data-retune`, and the `has-cheater*` / `cheater-animating` classes on `<html>`. Properties animated are **transform and opacity only** (no layout, no `filter`, no `background-position`). `will-change: transform, opacity` is applied for the enter (~2.3 s) and the leave, then removed. Durations and easings are custom properties on `:root` in `styles/tokens.css`:
+All motion is CSS (`styles/cheater.css`). JS measures the page once, builds the nodes, and toggles `data-reveal`, `data-motion` (`full` | `calm`), `data-leaving`, `data-settled`, `data-retune`, plus `has-cheater` / `cheater-animating` on `<html>`. The only inline values are custom properties set through the CSSOM (`--x --y --w --h --dx --dy --gs --gy --c` on each bar, `--n` on each line, `--cheater-w`), because CSP forbids `style=""` attributes. Properties animated are **transform and opacity only** (no layout, no `filter`, no `background-position`; the test asserts it by reading every keyframe). `will-change` is applied during the enter and the leave and then removed (never `opacity` on the 3D leaf: it would flatten `preserve-3d`). Durations and easings are custom properties on `:root` in `styles/tokens.css`:
 
-| Token | Value | Role |
+| Token | Value | Used for |
 | --- | --- | --- |
-| `--k-ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | general decelerate (existing) |
-| `--k-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | recede / card settle |
-| `--k-ease-in` | `cubic-bezier(0.55, 0.05, 1, 0.45)` | leave |
-| `--k-ease-in-out` | `cubic-bezier(0.45, 0.05, 0.2, 1)` | sweep |
-| `--k-ease-fly` | `cubic-bezier(0.22, 0.82, 0.16, 1)` | unicorn path |
-| `--k-cheater-recede` | `640ms` | page scale + fade |
-| `--k-cheater-veil` | `700ms` | backdrop dim |
-| `--k-cheater-sweep` | `1100ms` | full-bleed band |
-| `--k-cheater-fly` / `--k-cheater-fly-delay` | `2000ms` / `120ms` | unicorn glide |
-| `--k-cheater-trail` | `2000ms` | soft trail |
-| `--k-cheater-card` / `--k-cheater-card-delay` | `620ms` / `1320ms` | card appear |
-| `--k-cheater-resolve` | `480ms` | type stagger |
-| `--k-cheater-leave` | `520ms` | full-motion exit |
+| `--k-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | re-cover, card rise |
+| `--k-ease-in-out` | `cubic-bezier(0.45, 0.05, 0.2, 1)` | peel, gather, the flip |
+| `--k-ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | fades |
+| `--k-cheater-redact` / `--k-cheater-redact-calm` | `2300ms` / `2100ms` | the bars' whole timeline (phases below are % of it) |
+| `--k-cheater-veil` | `480ms` | veil tint-in |
+| `--k-cheater-stamp` / `--k-cheater-stamp-at` | `300ms` / `1900ms` | the stamp bar fades in |
+| `--k-cheater-card` / `--k-cheater-card-at` | `520ms` / `2200ms` | redact card rise + fade |
+| `--k-cheater-flip` / `--k-cheater-flip-at` | `1400ms` / `120ms` | the leaf turns 0 → 180° |
+| `--k-cheater-flip-back` | `900ms` | dismiss turns it back |
+| `--k-cheater-desk` | `500ms` | the desk behind the leaf fades in/out |
+| `--k-cheater-resolve` | `420ms` | one line fading in (full motion) |
+| `--k-cheater-leave` | `520ms` | redact leave |
 | `--k-cheater-calm-in` / `--k-cheater-calm-leave` | `900ms` / `640ms` | reduced smooth motion |
 
-t = 0 is the moment the overlay node is appended.
+### Redact, full motion (`data-reveal="redact" data-motion="full"`), ms from mount
 
-### Full motion (`data-motion="fly"`)
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Veil tints in | 0 | 480 | `opacity` (→ 0.45) | `--k-ease` |
+| Bars fade in exactly over the text | 0 | 140 | `opacity` | linear |
+| **Peel**: every bar `scaleX(1 → 0)` about its right edge, all at once (the site's own redaction swipe) | 220 | 820 | `transform` | `--k-ease-in-out` |
+| Hold: the page underneath is readable | 820 | 1300 | – | – |
+| Re-cover: bars `scaleX(0 → 1)` | 1300 | 1540 | `transform` | `--k-ease-out` |
+| Veil deepens (→ 0.94) | 1300 | 1800 | `opacity` | `--k-ease` |
+| **Gather**: bars translate to the centre and shrink to ≤ 70 % of the stamp bar's width, tall bars become thin strips; fade out from 1930 | 1540 | 2300 | `transform`, `opacity` | `--k-ease-in-out` |
+| **Stamp bar** "Subject is inspecting the file." fades in | 1900 | 2200 | `opacity` | `--k-ease` |
+| Card rises 10 px and fades in; its lines follow 70 ms apart (420 ms each) | 2200 (lines 2280+) | ≈ 3000 | `transform`, `opacity` | `--k-ease-out` |
+| Leave: everything fades, page is untouched underneath | 0 (of leave) | 520 | `opacity` | `--k-ease` |
 
-| Phase | Start | Duration | Property | Easing |
-| --- | ---: | ---: | --- | --- |
-| Page recedes (dossier scales to 0.975, opacity 0.4) | 0 | 640ms | `transform`, `opacity` | `--k-ease-out` |
-| Veil dims | 0 | 700ms | `opacity` | `--k-ease` |
-| Scan lines fade in | 0 | 700ms | `opacity` | `--k-ease` |
-| Full-bleed sweep | 80ms | 1100ms | `transform` (`translate3d`), `opacity` | `--k-ease-in-out` |
-| Unicorn glide (curved keyframed path) | 120ms | 2000ms | `transform`, `opacity` | `--k-ease-fly` |
-| Trail stretches and shimmers out | 120ms | 2000ms | `transform` (`scaleX`), `opacity` | `--k-ease` |
-| Wing flap / tail (finite, during the flight only) | 120ms | ~2s | `transform` (`rotate`) | `ease-in-out` |
-| Card settles | 1320ms | 620ms | `opacity`, `transform` (`scale(0.98)` → none) | `--k-ease-out` |
-| Type resolves (eyebrow → title → lede → signal → why → actions) | 1400–1900ms | 480ms each | `opacity` | `--k-ease` |
-| Landing gleam (two pulses, then still; no loops) | 2050ms | 1400ms × 2 | `opacity`, `transform` (`scale`) | `--k-ease-in-out` |
-| Leave: flyer eases off, card + veil fade, page restores | 0 (of leave) | 520ms (card 400ms) | `transform`, `opacity` | `--k-ease-in` |
+### Redact, reduced smooth motion (`data-motion="calm"`)
 
-There is no infinite bob or sparkle loop after landing.
+Nothing moves. Bars appear in place and crossfade into the stamp bar.
 
-### Reduced smooth motion (`prefers-reduced-motion: reduce` or `data-motion="calm"`)
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Veil tints in, then deepens to 0.94 by the end | 0 | 2100 | `opacity` | linear |
+| Bars fade in in place | 0 | 700 | `opacity` | linear |
+| Hold | 700 | 1300 | – | – |
+| Bars fade out in place | 1300 | 2100 | `opacity` | linear |
+| Stamp bar fades in (while the bars fade out) | 1300 | 2200 | `opacity` | `ease` |
+| Card fades in; lines follow 100 ms apart (600 ms each) | 1700 | ≈ 2800 | `opacity` | `ease` |
+| Leave: crossfade out | 0 (of leave) | 640 | `opacity` | `ease` |
 
-A designed gentle version, **not a hard cut**. The unicorn appears in place. The page does not recede.
+### Flip, full motion (`data-reveal="flip" data-motion="full"`), ms from mount
 
-| Phase | Start | Duration | Property | Easing |
-| --- | ---: | ---: | ---: | --- |
-| Veil tint | 0 | 900ms | `opacity` | `ease` |
-| Scan fade | 0 | 900ms | `opacity` | `ease` |
-| Unicorn fades in at rest | 180ms | 900ms | `opacity` only | `ease` |
-| Card fades in | 240ms | 900ms | `opacity` only | `ease` |
-| Static trail remnant fades | 280ms | 900ms | `opacity` only | `ease` |
-| Type resolves (same order, slower) | 320–760ms | 800ms each | `opacity` only | `ease` |
-| Leave: veil, flyer and card crossfade out | 0 (of leave) | 640ms | `opacity` only | `ease` |
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Desk (dark, warm, behind the leaf) fades in | 0 | 500 | `opacity` | `--k-ease` |
+| **The leaf turns**: `rotateY 0 → 180°`, lifting away to `translateZ(-140px)` at 90° and settling back; `perspective: 2400px` (1600 on phones) | 120 | 1520 | `transform` | `--k-ease-in-out` |
+| Face shading (a black layer to 0.5 at edge-on, off again) gives depth | 120 | 1520 | `opacity` | linear |
+| Which face shows swaps exactly at 90° (`backface-visibility: hidden` plus a stepped opacity, so nothing shows through) | 820 | 820 | `opacity` | step |
+| Back-face lines fade in 70 ms apart (420 ms each) | 820 | ≈ 1650 | `opacity` | `--k-ease` |
+| Dismiss turns it back: `rotateY 180 → 0`, `translateZ(-120px)` mid-way; the desk fades out over the last 500 ms | 0 (of leave) | 900 | `transform`, `opacity` | `--k-ease-in-out` |
 
-No translation, scale, parallax, flying, flapping, sweeping or gleams. A live change of the media query while the overlay is open sets `data-motion`. If the unicorn is still mid-flight, it fades out for 200ms (`data-retune`) and then parks in place, so the path is not snapped.
+### Flip, reduced smooth motion
 
-`styles/dossier.css` still snaps every *other* animation to its final state under `prefers-reduced-motion: reduce`. That rule is scoped to `body > :not(.cheater)` so these overlay fades are allowed to run.
+No rotation, no depth. The page and its copy are identical at the start, so the front, lying on top, simply fades away over the opaque back; lines fade in as it goes.
+
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Front fades out over the back | 0 | 900 | `opacity` | `ease` |
+| Back-face lines fade in, 100 ms apart (600 ms each) | 150 | ≈ 1500 | `opacity` | `ease` |
+| Leave: the front fades back in over the back | 0 (of leave) | 640 | `opacity` | `ease` |
+
+### Honouring the preference live
+
+`data-motion` comes from `matchMedia('(prefers-reduced-motion: reduce)')` at mount and is updated if it changes while the overlay is open: the overlay fades out for 200 ms (`data-retune`), the motion set is switched, and the new set plays from its start. `styles/dossier.css` still snaps every *other* animation to its final state under `prefers-reduced-motion: reduce`; that rule is scoped to `body > :not(.cheater)` so the overlay's fades can run.
+
+### Frame timing (headless Chrome, software compositing, 1440×900; rAF deltas over 3.6 s around the mount)
+
+| | longest frame | frames > 20 ms | fps |
+| --- | --- | --- | --- |
+| Before (first motion pass, PR #8 at 00540db), at load, full / reduced | 66.7 ms / 33.4 ms | 4 / 3 | 58.3 / 59.2 |
+| `redact`, populated page, full / reduced | 16.8 ms / 16.8 ms | 0 / 0 | 60 / 60 |
+| `flip`, populated page, full / reduced | 33.3 ms / 100 ms (first run; 3 repeats: 16.8 ms, 0 frames) | 1 / 3 | 59.7 / 58.1 |
+| `redact`, at load (`?cheater=1`), full / reduced | 83.3 ms / 33.4 ms | 4 / 3 | 58.0 / 59.2 |
+| `flip`, at load (`?cheater=1`), full / reduced | 33.3 ms / 50 ms | 2 / 4 | 59.4 / 58.6 |
+
+"At load" is the first pass's own method (the overlay opens 700 ms into the page's boot, which is itself busy), so it is the like-for-like row; "populated page" is the realistic case (DevTools opened by someone reading the exhibits). Repeats of the populated case (3 each) never dropped a frame once the animation was running; the one-off cost is the synchronous mount (measure + build: ≈ 20–33 ms for `redact`, ≈ 50–65 ms for `flip`), which costs one to three frames at the start. Numbers are noisy at this granularity (software rendering, other jobs on the box); raw data: `frametime-reveals.json` next to the renders.
 
 
 The subtle line under the title names the strongest signal and its confidence, e.g. `Signal: window size delta 420 px (width) · confidence medium · +1 more`. "How we know" lists every fired heuristic with its raw measurement.

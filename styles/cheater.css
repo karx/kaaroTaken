@@ -1,73 +1,35 @@
-/* The "Cheater" overlay. Hard edges, tokens only, no shadows.
-   Motion is compositor-friendly: transform and opacity (filter is not used here).
+/* The "Cheater" overlay — two reveals, both full page, both pure CSS:
+     redact  Every redaction bar on the page peels off at once, then they gather into ONE stamped bar.
+     flip    The dossier turns over like a folder handed back; the back is "Exhibit 0: You, looking".
+   Hard edges, tokens only, no shadows. Animation is transform and opacity only (no filter, no layout).
    Durations and easings live on :root in styles/tokens.css (--k-cheater-*, --k-ease-*).
-   Full timeline: docs/SPIKE-devtools.md § Motion.
-   JS only toggles classes / data attributes; it never tweens. */
+   Percent phases inside the keyframes are tabulated in docs/SPIKE-devtools.md § Motion.
+   JS only toggles classes / data attributes and sets custom properties (--x --y --dx …) through the CSSOM
+   (CSP forbids style="" attributes); it never tweens.
+   [data-motion="full"] is the full-motion version; [data-motion="calm"] is the designed reduced smooth
+   motion: opacity crossfades only, no translation, scale or rotation. */
 
-/* ── Page recede (full-motion only). Scale + opacity, no filter. ── */
-.has-cheater { overflow: hidden; }
-.has-cheater:not(.has-cheater-calm):not(.has-cheater-leaving) body > :not(.cheater):not(script):not(.k-sprite) {
-  transform: scale(0.975);
-  transform-origin: 50% 28%;
-  opacity: 0.4;
-  transition: transform var(--k-cheater-recede) var(--k-ease-out), opacity var(--k-cheater-recede) var(--k-ease-out);
-}
-.has-cheater-leaving body > :not(.cheater):not(script):not(.k-sprite) {
-  transform: none;
-  opacity: 1;
-  transition: transform var(--k-cheater-leave) var(--k-ease-out), opacity var(--k-cheater-leave) var(--k-ease-out);
-}
-.has-cheater-calm body > :not(.cheater):not(script):not(.k-sprite) {
-  transform: none;
-  opacity: 1;
-  transition: none;
-}
-.cheater-animating body > :not(.cheater):not(script):not(.k-sprite),
+html.has-cheater { overflow: hidden; scrollbar-gutter: stable; }
 .cheater-animating .cheater__veil,
-.cheater-animating .cheater__sweep-bar,
-.cheater-animating .cheater__flyer,
-.cheater-animating .cheater__card {
-  will-change: transform, opacity;
-}
+.cheater-animating .cheater__bars .rbar,
+.cheater-animating .cheater__card { will-change: transform, opacity; }
+/* will-change: opacity would force the leaf flat (it is a grouping property) and break preserve-3d. */
+.cheater-animating .cheater__leaf { will-change: transform; }
 
-/* ── Overlay shell. The veil carries the dim; the shell itself is transparent. ── */
+/* ── Overlay shell ── */
 .cheater {
   position: fixed; inset: 0; z-index: 1000;
-  display: grid; place-items: center;
+  display: grid;
   padding: var(--k-s6);
   overflow: hidden auto;
   color: var(--k-body);
   background: transparent;
 }
-.cheater__veil {
-  position: absolute; inset: 0; pointer-events: none;
-  background: #000;
-  animation: cheater-veil var(--k-cheater-veil) var(--k-ease) both;
-}
-.cheater__sweep { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
-.cheater__sweep-bar {
-  position: absolute; top: 0; bottom: 0; left: 0; width: 46vw;
-  background: linear-gradient(90deg, transparent 0%, rgba(255, 85, 85, 0.16) 42%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
-  animation: cheater-sweep var(--k-cheater-sweep) var(--k-ease-in-out) 80ms both;
-}
-.cheater__scan {
-  position: absolute; inset: 0; pointer-events: none;
-  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px);
-  animation: cheater-fade var(--k-cheater-veil) var(--k-ease) both;
-}
-.cheater__stage { position: relative; width: min(680px, 100%); }
+.cheater__stage { position: relative; z-index: 2; width: min(680px, 100%); margin: auto; display: grid; gap: var(--k-s4); }
+.cheater__veil { position: absolute; inset: 0; pointer-events: none; background: #000; opacity: 0; }
 
-/* ── Card and typographic resolve (opacity + a whisper of scale). ── */
-.cheater__card {
-  position: relative; z-index: 1;
-  display: grid; gap: var(--k-s4);
-  padding: var(--k-s8) var(--k-s8) var(--k-s6);
-  background: var(--k-panel);
-  border: 1px solid var(--k-border-strong);
-  border-top: 3px solid var(--k-err);
-  animation: cheater-card var(--k-cheater-card) var(--k-ease-out) var(--k-cheater-card-delay) both;
-}
-.cheater__title { font: 800 clamp(56px, 12vw, 120px)/0.9 var(--k-sans); letter-spacing: -0.04em; color: var(--k-err); text-transform: none; }
+/* ── Shared card text (redact card, flip back) ── */
+.cheater__title { font: 800 clamp(48px, 9vw, 88px)/0.92 var(--k-sans); letter-spacing: -0.04em; color: var(--k-err); }
 .cheater__lede { font-size: var(--k-fs-lg); max-width: 52ch; color: var(--k-body); }
 .cheater__signal { font-size: var(--k-fs-xs); letter-spacing: 0.04em; color: var(--k-dim-text); overflow-wrap: anywhere; }
 .cheater__why { font-size: var(--k-fs-sm); color: var(--k-dim-text); }
@@ -80,207 +42,178 @@
 .cheater__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2); }
 .cheater__status { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-geo); }
 
-.cheater__card > .k-eyebrow,
-.cheater__title,
-.cheater__lede,
-.cheater__signal,
-.cheater__why,
-.cheater__actions {
-  animation: cheater-fade var(--k-cheater-resolve) var(--k-ease) both;
+/* ═════════════ REDACT ═════════════ */
+.cheater__card {
+  position: relative; z-index: 1;
+  display: grid; gap: var(--k-s4);
+  padding: var(--k-s8) var(--k-s8) var(--k-s6);
+  background: var(--k-panel);
+  border: 1px solid var(--k-border-strong);
+  border-top: 3px solid var(--k-err);
+  opacity: 0;
 }
-.cheater__card > .k-eyebrow { animation-delay: calc(var(--k-cheater-card-delay) + 80ms); }
-.cheater__title { animation-delay: calc(var(--k-cheater-card-delay) + 180ms); }
-.cheater__lede { animation-delay: calc(var(--k-cheater-card-delay) + 300ms); }
-.cheater__signal { animation-delay: calc(var(--k-cheater-card-delay) + 420ms); }
-.cheater__why { animation-delay: calc(var(--k-cheater-card-delay) + 500ms); }
-.cheater__actions { animation-delay: calc(var(--k-cheater-card-delay) + 580ms); }
+/* The bars. Positions come from the page itself (measured once, custom properties); they scale about
+   their right edge, which is the way the site's own redaction swipe (.ink, k-unredact) peels. */
+.cheater__bars { position: fixed; inset: 0; z-index: 1; overflow: hidden; pointer-events: none; }
+.rbar {
+  position: absolute; left: var(--x); top: var(--y); width: var(--w); height: var(--h);
+  background: var(--c, var(--k-body));
+  transform-origin: right center;
+  opacity: 0;
+}
+/* The one stamped bar everything gathers into. Same stamp language as the verdict (caps, mono, 2px rule). */
+.cheater__stamp {
+  position: relative; z-index: 1; margin: 0; padding: var(--k-s4) var(--k-s6);
+  background: #000; border: 2px solid var(--k-err); color: var(--k-err);
+  font: 700 clamp(13px, 2.3vw, 22px)/1.25 var(--k-font); letter-spacing: 0.16em; text-transform: uppercase; text-align: center;
+  opacity: 0;
+}
+.cheater[data-reveal="redact"] { --beat-base: calc(var(--k-cheater-card-at) + 80ms); }
+.cheater[data-reveal="redact"][data-motion="full"] .cheater__veil { animation: cheater-veil-redact var(--k-cheater-redact) var(--k-ease) both; }
+.cheater[data-reveal="redact"][data-motion="full"] .rbar { animation: cheater-rbar var(--k-cheater-redact) var(--k-ease-in-out) both; }
+.cheater[data-reveal="redact"][data-motion="full"] .cheater__stamp { animation: cheater-fade var(--k-cheater-stamp) var(--k-ease) var(--k-cheater-stamp-at) both; }
+.cheater[data-reveal="redact"][data-motion="full"] .cheater__card { animation: cheater-card var(--k-cheater-card) var(--k-ease-out) var(--k-cheater-card-at) both; }
 
-/* ── Unicorn: curved glide, landing at top-right of the card. ── */
-.cheater__flyer {
-  position: absolute; z-index: 2;
-  right: -28px; top: -118px;
-  width: 260px; height: 170px;
-  pointer-events: none;
-  animation: cheater-fly var(--k-cheater-fly) var(--k-ease-fly) var(--k-cheater-fly-delay) both;
+/* ═════════════ FLIP ═════════════ */
+.cheater[data-reveal="flip"] { display: block; padding: 0; overflow: hidden; perspective: 2400px; perspective-origin: 50% 50%; --beat-base: calc(var(--k-cheater-flip-at) + 700ms); }
+.cheater__desk {
+  position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 115%, #1a1405 0%, #070600 55%, #000 100%);
+  opacity: 0;
 }
-.cheater__unicorn { position: absolute; inset: 0; }
-.cu { width: 100%; height: 100%; overflow: visible; }
-.cu-f { stroke: var(--k-bg); stroke-width: 1.5; stroke-linejoin: round; }
-.cu-body { fill: var(--k-body); }
-.cu-leg { fill: #a8a88a; }
-.cu-horn { fill: var(--k-accent); }
-.cu-eye { fill: var(--k-bg); }
-.cu-feather { fill: #e6e6c8; }
-.cu-line { fill: none; stroke: #a8a88a; stroke-width: 1.5; }
-.cu-wing--back .cu-feather { fill: #8f8f76; }
-.cu-s { fill: none; stroke-width: 5; stroke-linecap: butt; }
-.cu-h0, .cu-h0.cu-s { stroke: #ff8a3d; } .cu-h1, .cu-h1.cu-s { stroke: #d9b100; } .cu-h2, .cu-h2.cu-s { stroke: #5fd18b; }
-.cu-h3, .cu-h3.cu-s { stroke: #38c6c6; } .cu-h4, .cu-h4.cu-s { stroke: #6aa8ff; } .cu-h5, .cu-h5.cu-s { stroke: #9b8cff; } .cu-h6, .cu-h6.cu-s { stroke: #d77bff; }
-.cu-wing { transform-box: fill-box; transform-origin: 85% 85%; animation: cheater-flap 0.18s ease-in-out var(--k-cheater-fly-delay) 11 alternate both; }
-.cu-wing--back { animation-delay: calc(var(--k-cheater-fly-delay) + 80ms); }
-.cu-tail { transform-box: fill-box; transform-origin: 100% 0; animation: cheater-tail 0.32s ease-in-out var(--k-cheater-fly-delay) 6 alternate both; }
+.cheater__leaf { position: absolute; inset: 0; transform-style: preserve-3d; }
+.cheater__face {
+  position: absolute; inset: 0; overflow: hidden;
+  background: var(--k-bg);
+  -webkit-backface-visibility: hidden; backface-visibility: hidden;
+}
+.cheater__face::after { content: ""; position: absolute; inset: 0; background: #000; opacity: 0; pointer-events: none; }
+.cheater__face--back { transform: rotateY(180deg); overflow: hidden auto; }
+/* The front face: a static copy of the dossier, same width and scroll offset as the live page.
+   Its own animations and transitions are off so it can't drift from what you were looking at. */
+.cheater__page { position: absolute; inset: 0; overflow: hidden; }
+.cheater__pagebody {
+  width: var(--cheater-w, 100%); min-height: 100vh; background: var(--k-bg); color: var(--k-body);
+  font: 400 var(--k-fs-lg)/1.6 var(--k-sans); text-rendering: optimizeLegibility; -webkit-font-smoothing: antialiased;
+}
+.cheater__pagebody, .cheater__pagebody * , .cheater__pagebody *::before, .cheater__pagebody *::after { animation: none !important; transition: none !important; }
+.cheater__pagebody .k-btn, .cheater__pagebody a { pointer-events: none; }
 
-/* Soft trail: stretches behind the flyer and shimmers out. Finite, no loop. */
-.cheater__trail {
-  position: absolute; right: 70%; top: 52px; width: 70vw;
-  display: grid; transform-origin: right center;
-  animation: cheater-trail var(--k-cheater-trail) var(--k-ease) var(--k-cheater-fly-delay) both;
+/* The back: Exhibit 0, laid out like the other exhibits (.exhibit__no / __title / __intro, .card). */
+.cheater__back {
+  width: min(960px, 100%); margin: 0 auto; box-sizing: border-box; min-height: 100%;
+  padding: var(--k-s16) var(--k-s6) var(--k-s12); display: grid; align-content: center; gap: var(--k-s6);
 }
-.cheater__band { display: block; height: 4px; background: var(--c); }
-.cu-h0.cheater__band { --c: #ff8a3d; } .cu-h1.cheater__band { --c: #d9b100; } .cu-h2.cheater__band { --c: #5fd18b; } .cu-h3.cheater__band { --c: #38c6c6; }
-.cu-h4.cheater__band { --c: #6aa8ff; } .cu-h5.cheater__band { --c: #9b8cff; } .cu-h6.cheater__band { --c: #d77bff; }
+.cheater__back-head { display: grid; gap: var(--k-s3); }
+.cheater__back .exhibit__title { font-size: clamp(40px, 7vw, 72px); line-height: 0.95; }
+.cheater__back .cards { grid-template-columns: repeat(auto-fit, minmax(min(100%, 320px), 1fr)); }
+.cheater__back .card__raw[open] pre { white-space: pre-wrap; overflow-wrap: anywhere; }
 
-/* Landing gleam: two soft opacity pulses, then still. */
-.cheater__spark { position: absolute; width: 8px; height: 8px; background: var(--k-data); opacity: 0; animation: cheater-gleam 1.4s var(--k-ease-in-out) 2 both; }
-.cheater__spark--1 { left: 12%; top: 22%; animation-delay: 2.05s; }
-.cheater__spark--2 { left: 78%; top: 14%; animation-delay: 2.2s; background: var(--k-select); }
-.cheater__spark--3 { left: 88%; top: 62%; animation-delay: 2.35s; }
-.cheater__spark--4 { left: 8%; top: 70%; animation-delay: 2.15s; background: var(--k-label); }
-.cheater__spark--5 { left: 64%; top: 86%; animation-delay: 2.4s; background: var(--k-err); }
-.cheater__spark--6 { left: 30%; top: 10%; animation-delay: 2.28s; background: var(--k-geo); }
+.cheater[data-reveal="flip"][data-motion="full"] .cheater__desk { animation: cheater-fade var(--k-cheater-desk) var(--k-ease) both; }
+.cheater[data-reveal="flip"][data-motion="full"] .cheater__leaf { animation: cheater-flip var(--k-cheater-flip) var(--k-ease-in-out) var(--k-cheater-flip-at) both; }
+.cheater[data-reveal="flip"][data-motion="full"] .cheater__face--front { animation: cheater-face-front var(--k-cheater-flip) linear var(--k-cheater-flip-at) both; }
+.cheater[data-reveal="flip"][data-motion="full"] .cheater__face--back { animation: cheater-face-back var(--k-cheater-flip) linear var(--k-cheater-flip-at) both; }
+.cheater[data-reveal="flip"][data-motion="full"] .cheater__face--front::after { animation: cheater-shade-in var(--k-cheater-flip) linear var(--k-cheater-flip-at) both; }
+.cheater[data-reveal="flip"][data-motion="full"] .cheater__face--back::after { animation: cheater-shade-out var(--k-cheater-flip) linear var(--k-cheater-flip-at) both; }
 
-/* ── Keyframes (transform / opacity only) ── */
-@keyframes cheater-veil { from { opacity: 0; } to { opacity: 0.92; } }
-@keyframes cheater-veil-out { from { opacity: 0.92; } to { opacity: 0; } }
-@keyframes cheater-fade { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cheater-fade-out { from { opacity: 1; } to { opacity: 0; } }
-@keyframes cheater-sweep {
-  0%   { transform: translate3d(-50vw, 0, 0); opacity: 0; }
-  18%  { opacity: 1; }
-  100% { transform: translate3d(130vw, 0, 0); opacity: 0; }
-}
-@keyframes cheater-card {
-  from { opacity: 0; transform: scale(0.98); }
-  to   { opacity: 1; transform: none; }
-}
-@keyframes cheater-card-out {
-  from { opacity: 1; transform: none; }
-  to   { opacity: 0; transform: scale(0.98); }
-}
-@keyframes cheater-fly {
-  0%   { transform: translate3d(-92vw, 42vh, 0) rotate(-18deg) scale(0.48); opacity: 0; }
-  10%  { opacity: 1; }
-  28%  { transform: translate3d(-58vw, 6vh, 0) rotate(-12deg) scale(0.7); }
-  48%  { transform: translate3d(-28vw, -18vh, 0) rotate(-4deg) scale(0.9); }
-  68%  { transform: translate3d(-6vw, -8vh, 0) rotate(2deg) scale(1.02); }
-  84%  { transform: translate3d(2vw, 2vh, 0) rotate(3deg) scale(1.03); }
-  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
-}
-@keyframes cheater-fly-out {
-  from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
-  to   { transform: translate3d(6vw, -8vh, 0) scale(0.92); opacity: 0; }
-}
-@keyframes cheater-trail {
-  0%   { transform: scaleX(0.15); opacity: 0; }
-  18%  { transform: scaleX(0.7); opacity: 0.85; }
-  55%  { transform: scaleX(1); opacity: 0.7; }
-  100% { transform: scaleX(1); opacity: 0; }
-}
-@keyframes cheater-flap { from { transform: rotate(8deg); } to { transform: rotate(-24deg); } }
-@keyframes cheater-tail { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
-@keyframes cheater-gleam { 0% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.5); } }
+/* ── Staggered lines: the card's / back face's children resolve one after another (opacity only). ── */
+.cheater__beat { opacity: 0; }
+.cheater[data-motion="full"] .cheater__beat { animation: cheater-fade var(--k-cheater-resolve) var(--k-ease) calc(var(--beat-base) + var(--n, 0) * 70ms) both; }
 
-/* ── Leave (reverse). JS waits for this before removing the node. ── */
-.cheater[data-leaving] .cheater__veil { animation: cheater-veil-out var(--k-cheater-leave) var(--k-ease-in) both; }
-.cheater[data-leaving] .cheater__scan { animation: cheater-fade-out var(--k-cheater-leave) var(--k-ease-in) both; }
-.cheater[data-leaving] .cheater__sweep-bar { animation: cheater-fade-out 200ms var(--k-ease-in) both; }
-.cheater[data-leaving] .cheater__flyer { animation: cheater-fly-out var(--k-cheater-leave) var(--k-ease-in) both; }
-.cheater[data-leaving] .cheater__card { animation: cheater-card-out 400ms var(--k-ease-in) both; }
-.cheater[data-leaving] .cheater__card > .k-eyebrow,
-.cheater[data-leaving] .cheater__title,
-.cheater[data-leaving] .cheater__lede,
-.cheater[data-leaving] .cheater__signal,
-.cheater[data-leaving] .cheater__why,
-.cheater[data-leaving] .cheater__actions,
-.cheater[data-leaving] .cheater__trail,
-.cheater[data-leaving] .cheater__spark,
-.cheater[data-leaving] .cu-wing,
-.cheater[data-leaving] .cu-tail { animation: none; }
-.cheater[data-leaving] .cheater__spark { opacity: 0; }
+/* ── Leaving ── */
+.cheater[data-reveal="redact"][data-motion="full"][data-leaving] { animation: cheater-fade-out var(--k-cheater-leave) var(--k-ease) both; }
+.cheater[data-reveal="flip"][data-motion="full"][data-leaving] .cheater__leaf { animation: cheater-flip-back var(--k-cheater-flip-back) var(--k-ease-in-out) both; }
+.cheater[data-reveal="flip"][data-motion="full"][data-leaving] .cheater__face--front { animation: cheater-face-back var(--k-cheater-flip-back) linear both; }
+.cheater[data-reveal="flip"][data-motion="full"][data-leaving] .cheater__face--back { animation: cheater-face-front var(--k-cheater-flip-back) linear both; }
+.cheater[data-reveal="flip"][data-motion="full"][data-leaving] .cheater__face--front::after { animation: cheater-shade-out var(--k-cheater-flip-back) linear both; }
+.cheater[data-reveal="flip"][data-motion="full"][data-leaving] .cheater__face--back::after { animation: cheater-shade-in var(--k-cheater-flip-back) linear both; }
+.cheater[data-reveal="flip"][data-motion="full"][data-leaving] .cheater__desk { animation: cheater-fade-out calc(var(--k-cheater-desk)) var(--k-ease) calc(var(--k-cheater-flip-back) - var(--k-cheater-desk)) both; }
 
-/* Mid-flight switch to reduced motion: fade the flyer out, then park it. */
-.cheater[data-retune] .cheater__flyer { animation: cheater-fade-out 200ms linear both !important; }
+/* ── Page was set to a new motion preference while open: fade out, switch, replay. ── */
+.cheater[data-retune] { animation: cheater-fade-out 200ms linear both !important; }
 
 @media (max-width: 640px) {
-  .cheater { align-items: start; padding-top: 110px; }
+  .cheater { padding: var(--k-s4); }
+  .cheater[data-reveal="flip"] { perspective: 1600px; }
   .cheater__card { padding: var(--k-s5) var(--k-s4); }
-  .cheater__flyer { width: 190px; height: 124px; right: -8px; top: -96px; }
-  .cheater__trail { top: 38px; }
-  .cheater__sweep-bar { width: 70vw; }
+  .cheater__back { padding: var(--k-s12) var(--k-s4) var(--k-s8); align-content: start; }
 }
 
-/* ── Reduced smooth motion: slow crossfades and tint only.
-      No translation, scale, parallax, flying, flapping or gleams.
-      The unicorn fades in at its resting place. Honoured via the media
-      query and, for live changes, [data-motion="calm"]. ── */
-.cheater[data-motion="calm"] .cheater__veil { animation: cheater-veil var(--k-cheater-calm-in) ease both; }
-.cheater[data-motion="calm"] .cheater__scan { animation: cheater-fade var(--k-cheater-calm-in) ease both; }
-.cheater[data-motion="calm"] .cheater__sweep-bar { animation: none; opacity: 0; }
-.cheater[data-motion="calm"] .cheater__flyer {
-  animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both;
-  transform: none;
-}
-.cheater[data-motion="calm"] .cheater__unicorn { animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both; }
-.cheater[data-motion="calm"] .cheater__trail {
-  animation: cheater-fade var(--k-cheater-calm-in) ease 280ms both;
-  transform: none;
-  width: 28vw;
-  opacity: 0.28;
-}
-.cheater[data-motion="calm"] .cheater__card { animation: cheater-fade var(--k-cheater-calm-in) ease 240ms both; transform: none; }
-.cheater[data-motion="calm"] .cheater__card > .k-eyebrow { animation: cheater-fade 800ms ease 320ms both; }
-.cheater[data-motion="calm"] .cheater__title { animation: cheater-fade 800ms ease 400ms both; }
-.cheater[data-motion="calm"] .cheater__lede { animation: cheater-fade 800ms ease 500ms both; }
-.cheater[data-motion="calm"] .cheater__signal { animation: cheater-fade 800ms ease 600ms both; }
-.cheater[data-motion="calm"] .cheater__why { animation: cheater-fade 800ms ease 680ms both; }
-.cheater[data-motion="calm"] .cheater__actions { animation: cheater-fade 800ms ease 760ms both; }
-.cheater[data-motion="calm"] .cu-wing,
-.cheater[data-motion="calm"] .cu-tail { animation: none; }
-.cheater[data-motion="calm"] .cu-wing { transform: rotate(-8deg); }
-.cheater[data-motion="calm"] .cheater__spark { animation: none; opacity: 0; }
+/* ═════════════ Reduced smooth motion ═════════════
+   Opacity crossfades and a slow tint only. Redact: the bars appear in place and crossfade into the
+   stamped bar. Flip: the front crossfades to the back, no rotation. Honoured via data-motion="calm",
+   which JS sets from the media query and updates live. */
+.cheater[data-reveal="redact"][data-motion="calm"] { --beat-base: 1700ms; }
+.cheater[data-reveal="flip"][data-motion="calm"] { --beat-base: 150ms; }
 
-.cheater[data-motion="calm"][data-leaving] .cheater__veil { animation: cheater-veil-out var(--k-cheater-calm-leave) ease both; }
-.cheater[data-motion="calm"][data-leaving] .cheater__scan,
-.cheater[data-motion="calm"][data-leaving] .cheater__flyer,
-.cheater[data-motion="calm"][data-leaving] .cheater__unicorn,
-.cheater[data-motion="calm"][data-leaving] .cheater__trail,
-.cheater[data-motion="calm"][data-leaving] .cheater__card { animation: cheater-fade-out var(--k-cheater-calm-leave) ease both; transform: none; }
+.cheater[data-reveal="redact"][data-motion="calm"] .cheater__veil { animation: cheater-veil-calm var(--k-cheater-redact-calm) linear both; }
+.cheater[data-reveal="redact"][data-motion="calm"] .rbar { animation: cheater-rbar-calm var(--k-cheater-redact-calm) linear both; }
+.cheater[data-reveal="redact"][data-motion="calm"] .cheater__stamp { animation: cheater-fade var(--k-cheater-calm-in) ease 1300ms both; }
+.cheater[data-reveal="redact"][data-motion="calm"] .cheater__card { animation: cheater-fade var(--k-cheater-calm-in) ease 1700ms both; }
 
-@media (prefers-reduced-motion: reduce) {
-  .cheater:not([data-motion="fly"]) .cheater__veil { animation: cheater-veil var(--k-cheater-calm-in) ease both; }
-  .cheater:not([data-motion="fly"]) .cheater__scan { animation: cheater-fade var(--k-cheater-calm-in) ease both; }
-  .cheater:not([data-motion="fly"]) .cheater__sweep-bar { animation: none; opacity: 0; }
-  .cheater:not([data-motion="fly"]) .cheater__flyer {
-    animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both;
-    transform: none;
-  }
-  .cheater:not([data-motion="fly"]) .cheater__unicorn { animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both; }
-  .cheater:not([data-motion="fly"]) .cheater__trail {
-    animation: cheater-fade var(--k-cheater-calm-in) ease 280ms both;
-    transform: none;
-    width: 28vw;
-    opacity: 0.28;
-  }
-  .cheater:not([data-motion="fly"]) .cheater__card { animation: cheater-fade var(--k-cheater-calm-in) ease 240ms both; transform: none; }
-  .cheater:not([data-motion="fly"]) .cheater__card > .k-eyebrow { animation: cheater-fade 800ms ease 320ms both; }
-  .cheater:not([data-motion="fly"]) .cheater__title { animation: cheater-fade 800ms ease 400ms both; }
-  .cheater:not([data-motion="fly"]) .cheater__lede { animation: cheater-fade 800ms ease 500ms both; }
-  .cheater:not([data-motion="fly"]) .cheater__signal { animation: cheater-fade 800ms ease 600ms both; }
-  .cheater:not([data-motion="fly"]) .cheater__why { animation: cheater-fade 800ms ease 680ms both; }
-  .cheater:not([data-motion="fly"]) .cheater__actions { animation: cheater-fade 800ms ease 760ms both; }
-  .cheater:not([data-motion="fly"]) .cu-wing,
-  .cheater:not([data-motion="fly"]) .cu-tail { animation: none; }
-  .cheater:not([data-motion="fly"]) .cu-wing { transform: rotate(-8deg); }
-  .cheater:not([data-motion="fly"]) .cheater__spark { animation: none; opacity: 0; }
-  .cheater:not([data-motion="fly"])[data-leaving] .cheater__veil { animation: cheater-veil-out var(--k-cheater-calm-leave) ease both; }
-  .cheater:not([data-motion="fly"])[data-leaving] .cheater__scan,
-  .cheater:not([data-motion="fly"])[data-leaving] .cheater__flyer,
-  .cheater:not([data-motion="fly"])[data-leaving] .cheater__unicorn,
-  .cheater:not([data-motion="fly"])[data-leaving] .cheater__trail,
-  .cheater:not([data-motion="fly"])[data-leaving] .cheater__card { animation: cheater-fade-out var(--k-cheater-calm-leave) ease both; transform: none; }
-  html.has-cheater:not(.has-cheater-leaving) body > :not(.cheater):not(script):not(.k-sprite) {
-    transform: none;
-    opacity: 1;
-    transition: none;
-  }
+/* The back sits opaque underneath; the front lies on top and fades away over it (no dip through black). */
+.cheater[data-reveal="flip"][data-motion="calm"] .cheater__face--back { transform: none; -webkit-backface-visibility: visible; backface-visibility: visible; }
+.cheater[data-reveal="flip"][data-motion="calm"] .cheater__face--front { z-index: 2; pointer-events: none; animation: cheater-fade-out var(--k-cheater-calm-in) ease both; }
+.cheater[data-motion="calm"] .cheater__beat { animation: cheater-fade 600ms ease calc(var(--beat-base) + var(--n, 0) * 100ms) both; }
+
+.cheater[data-motion="calm"][data-leaving] { animation: cheater-fade-out var(--k-cheater-calm-leave) ease both; }
+.cheater[data-reveal="flip"][data-motion="calm"][data-leaving] { animation: none; }
+.cheater[data-reveal="flip"][data-motion="calm"][data-leaving] .cheater__face--front { animation: cheater-fade var(--k-cheater-calm-leave) ease both; }
+.cheater[data-reveal="flip"][data-motion="calm"][data-leaving] .cheater__desk { animation: none; }
+
+/* ═════════════ Keyframes (opacity / transform only) ═════════════ */
+@keyframes cheater-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cheater-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cheater-card { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+/* Veil, T = --k-cheater-redact (2300ms): 0–21% in to .45 · hold · 56–78% (1.3–1.8s) deepens to .94. */
+@keyframes cheater-veil-redact {
+  0% { opacity: 0; }
+  21% { opacity: 0.45; }
+  56.5% { opacity: 0.45; }
+  78% { opacity: 0.94; }
+  100% { opacity: 0.94; }
 }
+/* Bars, T = 2300ms:
+     0–6%      fade in (bars land exactly over the text)
+     9.6–35.7% peel: scaleX 1 → 0 about the right edge (220–820ms), all at once
+     35.7–56.5 hold, the page underneath is readable (to 1300ms)
+     56.5–67%  re-cover: scaleX 0 → 1 (1300–1540ms)
+     67–100%   gather: every bar travels to the stamp bar and shrinks to fit it; fades out from 84% */
+@keyframes cheater-rbar {
+  0% { opacity: 0; transform: translate(0, 0) scale(1, 1); }
+  6% { opacity: 1; transform: translate(0, 0) scale(1, 1); }
+  9.6% { opacity: 1; transform: translate(0, 0) scale(1, 1); animation-timing-function: var(--k-ease-in-out); }
+  35.7% { opacity: 1; transform: translate(0, 0) scale(0, 1); }
+  56.5% { opacity: 1; transform: translate(0, 0) scale(0, 1); animation-timing-function: var(--k-ease-out); }
+  67% { opacity: 1; transform: translate(0, 0) scale(1, 1); animation-timing-function: var(--k-ease-in-out); }
+  84% { opacity: 1; }
+  100% { opacity: 0; transform: translate(var(--dx), var(--dy)) scale(var(--gs), var(--gy)); }
+}
+/* Calm, T = 2100ms: veil tints in 0–.7s, deepens to .94 by the end. Bars fade in place 0–.7s, hold, fade out 1.3–2.1s
+   while the stamp bar fades in (1.3s) and the card follows (1.7s). Nothing moves. */
+@keyframes cheater-veil-calm { 0% { opacity: 0; } 33% { opacity: 0.45; } 62% { opacity: 0.45; } 100% { opacity: 0.94; } }
+@keyframes cheater-rbar-calm { 0% { opacity: 0; } 33% { opacity: 1; } 62% { opacity: 1; } 100% { opacity: 0; } }
+
+/* Flip: the leaf is turned about its vertical centre line, lifted away from you in the middle (like a folder
+   being turned over), then settles. Faces share the same transform list at every keyframe so they interpolate per function. */
+@keyframes cheater-flip {
+  0% { transform: translateZ(0) rotateY(0deg); }
+  50% { transform: translateZ(-140px) rotateY(90deg); }
+  100% { transform: translateZ(0) rotateY(180deg); }
+}
+@keyframes cheater-flip-back {
+  0% { transform: translateZ(0) rotateY(180deg); }
+  50% { transform: translateZ(-120px) rotateY(90deg); }
+  100% { transform: translateZ(0) rotateY(0deg); }
+}
+/* Which face is showing flips exactly when the leaf is edge-on (50%, 90°), so the face behind never shows through. */
+@keyframes cheater-face-front { 0%, 49.9% { opacity: 1; } 50%, 100% { opacity: 0; } }
+@keyframes cheater-face-back { 0%, 49.9% { opacity: 0; } 50%, 100% { opacity: 1; } }
+@keyframes cheater-shade-in { 0% { opacity: 0; } 50%, 100% { opacity: 0.5; } }
+@keyframes cheater-shade-out { 0%, 50% { opacity: 0.5; } 100% { opacity: 0; } }
+
+@media (forced-colors: active) {
+  .rbar, .cheater__stamp { forced-color-adjust: none; }
+  .cheater__card, .cheater__face--back .card { border: 1px solid CanvasText; }
+}
+.cheater__back { --hue: var(--k-err); }
