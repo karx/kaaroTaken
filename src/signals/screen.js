@@ -14,6 +14,7 @@ export default [
     weight: 4,
     enables: ['tracking', 'inference'],
     explain: 'Your full screen size and the area left after the taskbar or dock. Unusual sizes and docked-taskbar shapes narrow you down quickly.',
+    how: 'screen.width, screen.height, screen.availWidth, screen.availHeight',
     async collect() {
       const v = { w: screen.width, h: screen.height, aw: screen.availWidth, ah: screen.availHeight, ax: screen.availLeft ?? null, ay: screen.availTop ?? null };
       const chrome = v.h - v.ah;
@@ -27,6 +28,7 @@ export default [
     weight: 2.5,
     enables: ['tracking', 'inference'],
     explain: 'devicePixelRatio reveals your zoom level and display class (Retina, 4K at 150%, budget phone). Colour depth flags HDR panels.',
+    how: 'window.devicePixelRatio, screen.colorDepth, screen.pixelDepth',
     async collect() {
       const v = { dpr: devicePixelRatio, colorDepth: screen.colorDepth, pixelDepth: screen.pixelDepth };
       return { value: v, display: `${v.dpr}× · ${v.colorDepth}-bit`, note: Number.isInteger(v.dpr) ? 'An integer ratio: a native density, not browser zoom.' : `A fractional ratio of ${v.dpr} usually means OS scaling or browser zoom — and zoom levels are personal.` };
@@ -40,6 +42,7 @@ export default [
     stable: false,
     enables: ['tracking', 'inference'],
     explain: 'Your window’s size and position on screen, and how much is taken by toolbars and bookmarks. Changes when you resize, but links tabs open at the same moment.',
+    how: 'window.innerWidth/innerHeight, outerWidth/outerHeight, screenX/screenY',
     async collect() {
       const v = {
         inner: [innerWidth, innerHeight], outer: [outerWidth, outerHeight], pos: [screenX, screenY],
@@ -56,6 +59,7 @@ export default [
     weight: 1,
     enables: ['inference', 'profiling'],
     explain: 'Whether your desktop spans more than one monitor. A dual-screen setup says “desk job” before anything else does.',
+    how: 'screen.isExtended',
     async collect() {
       if (!('isExtended' in screen)) return undefined;
       return { value: screen.isExtended, display: screen.isExtended ? 'Multiple screens' : 'Single screen', note: 'Read from screen.isExtended. Asking for the screens’ names and layout would prompt you; we did not.' };
@@ -68,6 +72,7 @@ export default [
     weight: 3,
     enables: ['inference', 'tracking', 'profiling'],
     explain: 'Dark mode, reduced motion, high contrast and forced colours. Some are accessibility settings — health-adjacent data volunteered to every page.',
+    how: 'window.matchMedia on 13 media features (prefers-color-scheme, prefers-reduced-motion, …)',
     async collect() {
       const v = {
         colorScheme: pick([['(prefers-color-scheme: dark)', 'dark'], ['(prefers-color-scheme: light)', 'light']]),

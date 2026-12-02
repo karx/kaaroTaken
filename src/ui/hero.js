@@ -1,5 +1,6 @@
 /**
- * Hero: live age counter, question counter and the three "first findings".
+ * Hero: live age counter, question counter, the three "first findings" (raw
+ * values, kept on purpose) and the file number.
  */
 import { h } from '../lib/util.js';
 import { unredact } from './reveal.js';

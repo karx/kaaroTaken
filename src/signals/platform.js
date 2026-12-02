@@ -11,6 +11,7 @@ export default [
     weight: 6,
     enables: ['tracking', 'inference'],
     explain: 'Sent with every request to every server. Browser, version, OS family. Chrome now freezes parts of it; the rest still splits the crowd.',
+    how: 'navigator.userAgent',
     async collect() {
       return { value: navigator.userAgent, display: navigator.userAgent, note: `Platform: ${navigator.platform || '—'}. Vendor: ${navigator.vendor || '—'}.` };
     },
@@ -22,6 +23,7 @@ export default [
     weight: 4,
     enables: ['tracking', 'inference', 'profiling'],
     explain: 'The replacement for the User-Agent hands over exact versions, CPU architecture and phone model on request — no prompt involved.',
+    how: 'navigator.userAgentData.getHighEntropyValues() for 7 hints',
     async collect() {
       const d = navigator.userAgentData;
       if (!d?.getHighEntropyValues) return undefined;
@@ -42,6 +44,7 @@ export default [
     weight: 4,
     enables: ['tracking', 'inference', 'profiling'],
     explain: 'Your ordered language list. A second or third language is a strong signal of where you live, where you are from, or both.',
+    how: 'navigator.languages',
     async collect() {
       const langs = navigator.languages?.length ? [...navigator.languages] : [navigator.language];
       return { value: langs, display: langs.join(', '), note: langs.length > 1 ? `${langs.length} languages, in your order of preference.` : 'One language. Common, which is good.' };
@@ -54,6 +57,7 @@ export default [
     weight: 3,
     enables: ['tracking', 'inference'],
     explain: 'Your IANA zone and UTC offset. Narrows location to a region without asking for it; mismatched with your IP it flags a VPN.',
+    how: 'Intl.DateTimeFormat().resolvedOptions().timeZone and Date.getTimezoneOffset()',
     async collect() {
       const tz = attempt(() => Intl.DateTimeFormat().resolvedOptions().timeZone, 'unknown');
       const off = -new Date().getTimezoneOffset();
@@ -71,6 +75,7 @@ export default [
     weight: 2,
     enables: ['tracking', 'inference'],
     explain: 'Calendar, numbering system, hour cycle and how dates and numbers are written. Customised regional settings stand out.',
+    how: 'Intl.DateTimeFormat, NumberFormat and RelativeTimeFormat, resolvedOptions and sample output',
     async collect() {
       const o = attempt(() => Intl.DateTimeFormat().resolvedOptions(), {});
       const sample = new Date(Date.UTC(2026, 10, 9, 21, 7, 5));

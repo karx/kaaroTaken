@@ -54,6 +54,7 @@ export default [
     weight: 7,
     enables: ['tracking'],
     explain: 'A stable ID built from how your GPU, driver and font engine rasterise one drawing. It survives clearing cookies and private windows.',
+    how: `HTMLCanvasElement.toDataURL and getImageData on a ${W}×${H} draw, rendered twice`,
     async collect() {
       const a = render();
       if (!a) return undefined;
@@ -77,6 +78,7 @@ export default [
     weight: 3,
     enables: ['tracking', 'inference'],
     explain: 'Sub-pixel widths and bounding boxes of text in a few scripts. They differ by OS, font version and hinting, without drawing a single pixel.',
+    how: `CanvasRenderingContext2D.measureText on ${TEXT_SAMPLES.length} strings in ${TEXT_SAMPLES.length} font settings`,
     async collect() {
       const ctx = document.createElement('canvas').getContext('2d');
       if (!ctx) return undefined;
@@ -100,6 +102,7 @@ export default [
     weight: 3,
     enables: ['inference', 'tracking'],
     explain: 'Emoji fonts are versioned with the OS. Which glyphs exist, and how wide they are, dates your system update.',
+    how: `CanvasRenderingContext2D.fillText and getImageData for ${EMOJI.length} emoji`,
     async collect() {
       const c = document.createElement('canvas');
       c.width = 40 * EMOJI.length; c.height = 40;

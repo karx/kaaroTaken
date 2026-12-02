@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/dossier.css">
+  <link rel="stylesheet" href="styles/messaging.css">
   <link rel="stylesheet" href="styles/print.css" media="print">
   <script type="module" src="src/main.js"></script>
 </head>
@@ -57,12 +58,13 @@
 
   <header class="k-topbar" id="topbar">
     <a class="k-brand" href="#top"><span class="k-brand__kaaro">kaaro</span><span class="k-brand__slash">/</span><span class="k-brand__name">taken</span><span class="k-sr">, back to top</span></a>
-    <dl class="k-meter" aria-label="Running estimate">
+    <dl class="k-meter" aria-label="Running estimate: signals read so far and bits of identifying information. Each bit halves the crowd you hide in.">
       <div><dt>Signals</dt><dd><span id="m-count">0</span><span class="k-meter__of">/<span id="m-total">0</span></span></dd></div>
       <div><dt>Bits</dt><dd id="m-bits">0.0</dd></div>
-      <div class="k-meter__crowd"><dt>One in</dt><dd id="m-crowd">1</dd></div>
+      <div class="k-meter__crowd" id="m-crowd-wrap" hidden><dt>One in</dt><dd id="m-crowd">1</dd></div>
       <div class="k-meter__time"><dt>On page</dt><dd id="m-time">00:00</dd></div>
     </dl>
+    <a class="k-verdict-link" id="verdict-link" href="#verdict" hidden><span class="k-verdict-link__long">Skip to the verdict</span><span class="k-verdict-link__short" aria-hidden="true">Verdict ↓</span></a>
     <nav class="k-nav" aria-label="Sections">
       <a href="#file">File</a><a href="#behaviour">Behaviour</a><a href="#verdict">Verdict</a><a href="#share">Share</a><a href="#transparency">Transparency</a>
     </nav>
@@ -71,20 +73,18 @@
 
   <main id="top">
     <section class="hero" aria-labelledby="hero-title">
-      <p class="k-eyebrow hero__kicker">Case file <span class="hero__file" id="file-no">assembling…</span> · opened <time id="opened-at"></time></p>
-      <h1 id="hero-title" class="hero__title">You arrived <span class="hero__age"><span id="age">0.0</span>&#8239;seconds</span> ago.</h1>
-      <p class="hero__lede">Your browser has already answered <strong class="hero__count"><span id="q-count">0</span> questions</strong> about you. Nobody asked you. Nothing prompted you. Ad networks read the same answers on most of the pages you visit. This one is going to show you every answer, then forget them.</p>
+      <p class="k-eyebrow hero__kicker">Case file. <span class="hero__file" id="file-no">assembling…</span><time id="opened-at" class="k-sr"></time></p>
+      <h1 id="hero-title" class="hero__title">Your browser just gave you away.</h1>
+      <p class="hero__lede"><span class="hero__age"><span id="age">0.0</span>&#8239;s</span> on this page. <strong class="hero__count"><span id="q-count">0</span> questions</strong> answered. Nothing leaves this tab.</p>
+      <div class="hero__actions">
+        <a class="k-btn k-btn--accent" id="hero-cta" href="#file"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg><span>Open the file</span></a>
+        <a class="hero__private" href="#transparency">How this stays private</a>
+      </div>
       <ol class="hero__facts" id="facts" aria-label="First findings" aria-live="polite">
         <li class="hero__fact" data-fact="gpu"><span class="k-eyebrow">Your machine</span><span class="hero__fact-v redact">████████████████</span></li>
         <li class="hero__fact" data-fact="clock"><span class="k-eyebrow">Your clock</span><span class="hero__fact-v redact">██████████</span></li>
         <li class="hero__fact" data-fact="screen"><span class="k-eyebrow">Your screen</span><span class="hero__fact-v redact">█████████████</span></li>
       </ol>
-      <p class="hero__reading k-mono" id="reading" data-phase="idle"><span class="hero__reading-sw" aria-hidden="true"></span><span id="reading-t">Opening the file…</span></p>
-      <div class="hero__actions">
-        <a class="k-btn k-btn--accent" href="#file"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg>Open the file</a>
-        <a class="k-btn" href="#transparency"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg>What we keep</a>
-      </div>
-      <p class="hero__fine">Nothing leaves this tab. No cookies, no analytics, no server. You can check: open the network tab and watch.</p>
     </section>
 
     <noscript>
@@ -97,8 +97,10 @@
     <section class="file" id="file" aria-labelledby="file-title">
       <header class="section-head">
         <p class="k-eyebrow">The file</p>
-        <h2 id="file-title" class="section-title">Ten exhibits. Assembled while you read the last paragraph.</h2>
-        <p class="section-lede">Each card is one question your browser answered. <span class="k-legend k-legend--hi">High</span>, <span class="k-legend k-legend--mid">medium</span> and <span class="k-legend k-legend--lo">low</span> mark how much that answer narrows you down, in bits — every bit halves the crowd you hide in.</p>
+        <h2 id="file-title" class="section-title">Ten exhibits. Assembled while you read the headline.</h2>
+        <p class="section-lede">One card per question your browser answered. Each bit halves the crowd you hide in.</p>
+        <p class="file__legend k-mono">Narrows you down: <span class="k-legend k-legend--hi">High</span> <span class="k-legend k-legend--mid">Medium</span> <span class="k-legend k-legend--lo">Low</span></p>
+        <p class="hero__reading k-mono" id="reading" data-phase="idle"><span class="hero__reading-sw" aria-hidden="true"></span><span id="reading-t">Opening the file…</span></p>
         <ol class="exhibit-index" id="exhibit-index" aria-label="Exhibits"></ol>
       </header>
       <div id="exhibits"></div>
@@ -134,6 +136,7 @@
       <div class="verdict__body" id="verdict-body">
         <p class="verdict__pending k-mono">Waiting for the last exhibits…</p>
       </div>
+      <div class="drift" id="drift" aria-labelledby="drift-title" hidden></div>
       <details class="method">
         <summary>How “one in N” was calculated, and why you should doubt it</summary>
         <div class="method__body">

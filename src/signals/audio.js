@@ -35,6 +35,7 @@ export default [
     weight: 4,
     enables: ['tracking'],
     explain: 'A number derived from a sound you never heard. Stable across sessions, different across machines and browser builds.',
+    how: 'OfflineAudioContext.startRendering, twice. The sound is never played',
     async collect() {
       const a = await offlineSum();
       if (!a) return undefined;
@@ -57,6 +58,7 @@ export default [
     weight: 2,
     enables: ['inference', 'tracking'],
     explain: 'Which audio and video formats your browser can decode, and how confidently. Licensing and OS media stacks make this differ between builds.',
+    how: 'HTMLMediaElement.canPlayType for 15 MIME types',
     async collect() {
       const el = document.createElement('video');
       const types = [

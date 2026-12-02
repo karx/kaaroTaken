@@ -51,6 +51,7 @@ export default [
     weight: (r) => Math.min(8, 2 + (r.value?.length || 0) * 0.18),
     enables: ['tracking', 'inference', 'profiling'],
     explain: 'The fonts you have reveal your OS, its language packs, and software like Office or Adobe. Designers, coders and gamers have tellingly different lists.',
+    how: `CanvasRenderingContext2D.measureText of one probe string in ${CANDIDATES.length} candidate fonts`,
     async collect() {
       const found = await detectFonts();
       if (!found) return undefined;
@@ -74,6 +75,7 @@ export default [
     weight: (r) => (r.value?.count ? 4 : 1),
     enables: ['tracking', 'inference'],
     explain: 'Text-to-speech voices are installed per OS and per language pack. The list is long, specific and readable without a prompt.',
+    how: 'speechSynthesis.getVoices()',
     async collect() {
       const list = await voices();
       if (!list) return undefined;

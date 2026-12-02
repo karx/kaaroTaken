@@ -67,6 +67,7 @@ export default [
     weight: (r) => (r.value?.plugins?.length ? 1.5 : 2),
     enables: ['tracking', 'inference'],
     explain: 'Plugins used to be the strongest fingerprint of all. Browsers now report a fixed PDF list — so an empty list, or a different one, is what stands out.',
+    how: 'navigator.plugins, navigator.mimeTypes, navigator.pdfViewerEnabled',
     async collect() {
       const plugins = Array.from(navigator.plugins || []).map((p) => p.name);
       const mimes = Array.from(navigator.mimeTypes || []).map((m) => m.type);
@@ -80,6 +81,7 @@ export default [
     weight: 1,
     enables: ['tracking', 'profiling'],
     explain: 'Two signals asking sites not to track you. DNT was ignored for a decade and is now just another bit. GPC has legal teeth in some US states and the EU.',
+    how: 'navigator.doNotTrack, navigator.globalPrivacyControl',
     async collect() {
       const dnt = navigator.doNotTrack ?? window.doNotTrack ?? navigator.msDoNotTrack ?? null;
       const gpc = navigator.globalPrivacyControl;
@@ -97,6 +99,7 @@ export default [
     weight: 0.5,
     enables: ['profiling'],
     explain: 'Bot-detection checks: is a script or test harness driving this browser? Anti-fraud systems score you on these before you click anything.',
+    how: 'navigator.webdriver, the User-Agent and window globals',
     async collect() {
       const tells = automation();
       return { value: tells, display: tells.length ? `${tells.length} tell${tells.length > 1 ? 's' : ''} found` : 'Looks human-driven', note: tells.length ? tells.join('; ') + '.' : 'No webdriver flag, no headless markers, no automation globals.' };
@@ -109,6 +112,7 @@ export default [
     weight: 1.5,
     enables: ['tracking', 'inference'],
     explain: 'Trig functions round differently per JS engine and CPU. With the length of eval.toString(), that names your engine even if the User-Agent lies.',
+    how: 'Math.* on 18 edge-case inputs, and eval.toString().length',
     async collect() {
       const q = mathQuirks();
       const e = engineGuess();
@@ -122,6 +126,7 @@ export default [
     weight: 1,
     enables: ['inference', 'tracking'],
     explain: 'How finely performance.now() ticks. Browsers coarsen it against timing attacks; the step size reveals the browser and its isolation settings.',
+    how: 'A tight loop reading performance.now() until it ticks',
     async collect() {
       const r = timerResolution();
       if (!Number.isFinite(r)) return undefined;
@@ -135,6 +140,7 @@ export default [
     weight: 1,
     enables: ['tracking', 'profiling'],
     explain: 'A bait element named like an ad is placed on the page. If something hides it, you run a blocker — and which rules fire can name the blocker.',
+    how: 'A bait element with ad-like class names, then getComputedStyle',
     async collect() {
       const blocked = await adBlocked();
       return { value: blocked, display: blocked ? 'Blocker detected' : 'No blocker detected', note: blocked ? 'Your blocker hid our bait. Good tool — and now one more bit about you.' : 'A typical ad-shaped element survived. Nothing filtered this page.' };

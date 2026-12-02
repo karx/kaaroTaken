@@ -12,7 +12,13 @@
  *     enables?: ['tracking' | 'inference' | 'profiling'],
  *     stable?:  false,                 // excluded from the combined hash
  *     absentWeight?: bits,             // when the API is missing
+ *     how?:     'API called',          // present = the card offers "Re-measure"
+ *     rerun?:   async () => Reading,   // defaults to collect(); override to reset probe state
  *   }
+ *
+ * Re-probeable means: local, prompt-free and repeatable. One-shot facts
+ * (referrer, tab history), network probes (net.latency) and IP-like or
+ * host-provided values (net.webrtc) have no `how`, so the card stays static.
  *
  *   Reading = { value, display?, note?, raw? }
  *     value   — what gets hashed and exported
@@ -42,3 +48,6 @@ export const SIGNALS = [
   ...canvas, ...webgl, ...audio, ...fonts, ...screen, ...hardware,
   ...platform, ...network, ...storage, ...tells, ...arrival,
 ];
+
+// A re-probe is the same probe run again, not a second implementation of it.
+for (const s of SIGNALS) if (s.how && !s.rerun) s.rerun = () => s.collect();

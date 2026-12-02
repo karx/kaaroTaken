@@ -11,6 +11,7 @@ export default [
     weight: 2,
     enables: ['tracking', 'inference', 'profiling'],
     explain: 'navigator.hardwareConcurrency. 4 is a budget phone; 24 is a workstation. Device class correlates with income in ad models.',
+    how: 'navigator.hardwareConcurrency',
     async collect() {
       const n = navigator.hardwareConcurrency;
       if (!n) return undefined;
@@ -24,6 +25,7 @@ export default [
     weight: 1.5,
     enables: ['inference', 'profiling'],
     explain: 'navigator.deviceMemory, rounded and capped by the browser (0.25–8 GB). Still a strong device-tier hint.',
+    how: 'navigator.deviceMemory',
     async collect() {
       const m = navigator.deviceMemory;
       if (m === undefined) return undefined;
@@ -37,6 +39,7 @@ export default [
     weight: 1,
     enables: ['inference'],
     explain: 'How many fingers your screen tracks. A laptop that reports 10 is a touchscreen laptop; an iPad pretending to be a Mac gives itself away here.',
+    how: 'navigator.maxTouchPoints',
     async collect() {
       const n = navigator.maxTouchPoints ?? 0;
       return { value: n, display: n ? `${n} simultaneous touches` : 'No touch', note: /Mac/.test(navigator.platform) && n > 1 ? 'Claims to be a Mac but has a touchscreen: an iPad.' : '' };
@@ -50,6 +53,7 @@ export default [
     stable: false,
     enables: ['tracking'],
     explain: 'Level, charging state and time estimates. In 2015 researchers showed this alone could re-link visitors across sites for minutes at a time.',
+    how: 'navigator.getBattery(). It reads the level and never asks',
     async collect() {
       if (!navigator.getBattery) return undefined;
       const b = await withTimeout(navigator.getBattery(), 1500, null);

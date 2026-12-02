@@ -57,6 +57,7 @@ export default [
     stable: false,
     enables: ['inference', 'profiling'],
     explain: 'The Network Information API estimates your bandwidth and round-trip time and whether Data Saver is on — a hint at mobile data plans and rural links.',
+    how: 'navigator.connection (effectiveType, downlink, rtt, saveData)',
     async collect() {
       const c = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
       if (!c) return undefined;

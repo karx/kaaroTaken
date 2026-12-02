@@ -15,6 +15,15 @@ function gl() {
   return cached;
 }
 
+/** Re-probe on a brand-new context, then release it, so a re-read never depends on (or leaks) the first one. */
+async function fresh(run) {
+  cached = undefined;
+  try { return await run(); } finally {
+    const g = cached; cached = null;
+    g?.getExtension?.('WEBGL_lose_context')?.loseContext();
+  }
+}
+
 const PARAMS = [
   'MAX_TEXTURE_SIZE', 'MAX_RENDERBUFFER_SIZE', 'MAX_VIEWPORT_DIMS', 'MAX_VERTEX_ATTRIBS',
   'MAX_VERTEX_UNIFORM_VECTORS', 'MAX_FRAGMENT_UNIFORM_VECTORS', 'MAX_VARYING_VECTORS',
@@ -64,6 +73,8 @@ export default [
     weight: 5,
     enables: ['tracking', 'inference', 'profiling'],
     explain: 'The exact GPU and driver. It hints at device price, age and whether you are on a gaming rig, a work laptop or a phone.',
+    how: 'WebGLRenderingContext.getParameter(UNMASKED_RENDERER_WEBGL) via WEBGL_debug_renderer_info',
+    rerun() { return fresh(() => this.collect()); },
     async collect() {
       const g = gl();
       if (!g) return undefined;
@@ -84,6 +95,8 @@ export default [
     weight: 3,
     enables: ['tracking', 'inference'],
     explain: 'Which optional GPU features the driver exposes. The list shifts with hardware, driver and browser version.',
+    how: 'WebGLRenderingContext.getSupportedExtensions()',
+    rerun() { return fresh(() => this.collect()); },
     async collect() {
       const g = gl();
       if (!g) return undefined;
@@ -98,6 +111,8 @@ export default [
     weight: 3,
     enables: ['tracking', 'inference'],
     explain: 'Texture sizes, shader precision and buffer limits. Each GPU family has a recognisable shape.',
+    how: `WebGLRenderingContext.getParameter for ${PARAMS.length} limits, plus getShaderPrecisionFormat`,
+    rerun() { return fresh(() => this.collect()); },
     async collect() {
       const g = gl();
       if (!g) return undefined;
@@ -115,6 +130,8 @@ export default [
     weight: 5,
     enables: ['tracking'],
     explain: 'A shader draws a pattern offscreen. Floating-point rounding in your GPU makes the result yours.',
+    how: 'WebGLRenderingContext.readPixels after a shader draw into a 64×64 offscreen canvas',
+    rerun() { return fresh(() => this.collect()); },
     async collect() {
       const g = gl();
       if (!g) return undefined;
@@ -132,6 +149,7 @@ export default [
     absentWeight: 0.5,
     enables: ['inference', 'tracking'],
     explain: 'The newer GPU API reports GPU architecture and a long list of feature flags and limits, without any prompt.',
+    how: 'navigator.gpu.requestAdapter() and adapter.info. No device is requested, so nothing prompts',
     async collect() {
       if (!navigator.gpu) return undefined;
       const adapter = await withTimeout(navigator.gpu.requestAdapter(), 2000, null);
