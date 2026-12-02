@@ -36,7 +36,7 @@ Add an object to the relevant `src/signals/*.js` module (or a new module registe
 - Tokens only (`styles/tokens.css`). Colour is grammar: `--k-accent` orange = action only; `--k-label` amber = labels; `--k-data` yellow = disclosed values; `--k-select` cyan = focus/selected; `--k-geo` green = live; `--k-err` red = high exposure. Exhibit hues in `groups.js` are data encoding, used only in strips and swatches.
 - Radius 0, 1px lines, no shadows or glass. One filled accent button per surface. 44px minimum tap targets. 2px cyan `:focus-visible` outline.
 - Type: display headings in the system sans (800, tight tracking); data, labels and controls in IBM Plex Mono; eyebrows 11px caps, 0.12em.
-- Motion: 150ms colour transitions; reveal/decrypt animations must check `reducedMotion()` and the CSS `prefers-reduced-motion` block.
+- Motion: 150ms colour transitions; reveal animations (`src/ui/reveal.js` redaction swipe, verdict countdown, stamp) must check `reducedMotion()` and the CSS `prefers-reduced-motion` block. New motion ships with an instant, final-state fallback.
 - Don't use `--k-dim` for text (contrast fails); use `--k-dim-text`.
 
 ## Checks before a PR

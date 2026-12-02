@@ -119,7 +119,7 @@ src/
     index.js            registry
   behaviour/tracker.js  live behaviour (in-memory only)
   lib/                  util (DOM helpers, text-only), hash (cyrb53, SHA-256), entropy model
-  ui/                   cards, meter, hero, live panel, verdict, transparency, share, decrypt
+  ui/                   cards, meter, hero, live panel, verdict, transparency, share, reveal (redaction swipe), rail
 vendor/qrcode.mjs       qrcode-generator 2.0.4 by Kazuhiko Arase (MIT), unmodified
 assets/                 fonts (IBM Plex Mono, OFL), icons, OG image, probe.txt
 tools/                  OG/icon sources and the render script (dev-only)
