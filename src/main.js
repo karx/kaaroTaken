@@ -3,7 +3,7 @@
  *
  * 1. Build the empty, redacted dossier from the signal registry.
  * 2. Kick off every signal's collect(); as each settles, queue it.
- * 3. Drain the queue at a steady pace so the file visibly assembles,
+ * 3. Drain exhibit by exhibit, at a steady pace, so the file visibly assembles chapter by chapter,
  *    updating the running bits / one-in-N estimate.
  * 4. When everything has settled, hash the stable answers and close the file.
  *
@@ -12,7 +12,7 @@
 import { SIGNALS, GROUPS } from './signals/index.js';
 import { bitsFor, estimate } from './lib/entropy.js';
 import { sha256, stableStringify } from './lib/hash.js';
-import { withTimeout, reducedMotion } from './lib/util.js';
+import { withTimeout, reducedMotion, bigWords } from './lib/util.js';
 import { createTracker } from './behaviour/tracker.js';
 import { buildExhibits } from './ui/cards.js';
 import { createMeter } from './ui/meter.js';
@@ -21,9 +21,12 @@ import { initLive } from './ui/live.js';
 import { renderVerdict } from './ui/verdict.js';
 import { renderComputed, enableDownload } from './ui/transparency.js';
 import { initShare } from './ui/share.js';
+import { createRail } from './ui/rail.js';
 
 const PER_SIGNAL_TIMEOUT = 4000;
 const PACE_MS = reducedMotion() ? 0 : 70;
+// A short beat at the start of each exhibit, so the file opens chapter by chapter.
+const BEAT_MS = reducedMotion() ? 0 : 320;
 
 const tracker = createTracker();
 const hero = initHero(0);
@@ -33,15 +36,32 @@ meter.setTotal(SIGNALS.length);
 renderComputed(SIGNALS, GROUPS);
 initLive(tracker);
 initShare();
+const rail = createRail(GROUPS, document.getElementById('file'));
 
 setInterval(() => { hero.tick(); meter.tick(performance.now()); }, 100);
 
 const entries = []; // { signal, reading, bits }
-const queue = [];
+// Readings are filed exhibit by exhibit, in reading order, even though they
+// arrive in whatever order the browser answers.
+const ORDER = GROUPS.filter((g) => SIGNALS.some((s) => s.group === g.id));
+const ready = new Map(ORDER.map((g) => [g.id, []]));
+const left = new Map(ORDER.map((g) => [g.id, SIGNALS.filter((s) => s.group === g.id).length]));
+const opened = new Set();
+let current = 0;
 let draining = false;
-let settled = 0;
 let finalHash = '';
 let finalEst = null;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const ticker = document.getElementById('reading');
+const tickerT = document.getElementById('reading-t');
+
+function beat(g, phase) {
+  ticker.style.setProperty('--hue', g.hue);
+  ticker.dataset.phase = phase;
+  tickerT.textContent = phase === 'opening' ? `Exhibit ${g.no}: opening — ${g.title}` : `Exhibit ${g.no}: filed`;
+  dossier.setExhibitState(g.id, phase);
+  rail.set(g.id, phase === 'opening' ? 'opening' : 'done');
+}
 
 function announce(msg) { document.getElementById('announcer').textContent = msg; }
 
@@ -74,12 +94,26 @@ function apply({ signal, reading }) {
 async function drain() {
   if (draining) return;
   draining = true;
-  while (queue.length) {
-    apply(queue.shift());
-    if (PACE_MS) await new Promise((r) => setTimeout(r, PACE_MS));
+  while (current < ORDER.length) {
+    const g = ORDER[current];
+    if (!opened.has(g.id)) {
+      opened.add(g.id);
+      beat(g, 'opening');
+      if (BEAT_MS) await sleep(BEAT_MS);
+    }
+    const q = ready.get(g.id);
+    if (q.length) {
+      apply(q.shift());
+      left.set(g.id, left.get(g.id) - 1);
+      if (PACE_MS) await sleep(PACE_MS);
+      continue;
+    }
+    if (left.get(g.id) > 0) break; // still waiting on this exhibit's slowest answer
+    beat(g, 'done');
+    current++;
   }
   draining = false;
-  if (settled === SIGNALS.length && entries.length === SIGNALS.length) close();
+  if (current === ORDER.length) close();
 }
 
 async function collectAll() {
@@ -87,8 +121,7 @@ async function collectAll() {
     let p;
     try { p = Promise.resolve(signal.collect()); } catch { p = Promise.resolve(undefined); }
     withTimeout(p, PER_SIGNAL_TIMEOUT, undefined).then((reading) => {
-      settled++;
-      queue.push({ signal, reading: reading && reading.value !== undefined ? reading : undefined });
+      ready.get(signal.group).push({ signal, reading: reading && reading.value !== undefined ? reading : undefined });
       drain();
     });
     // Yield so the page paints between expensive synchronous probes.
@@ -105,9 +138,12 @@ async function close() {
   finalHash = await sha256(stableStringify(stable));
   finalEst = estimate(entries);
   setFileNo(finalHash);
+  ticker.dataset.phase = 'closed';
+  ticker.style.removeProperty('--hue');
+  tickerT.textContent = `File closed: ${entries.filter((e) => e.reading).length} answers in ${(performance.now() / 1000).toFixed(1)} s`;
   renderVerdict({ hash: finalHash, est: finalEst, entries, groups: GROUPS });
   enableDownload(buildReport);
-  announce(`File complete: ${entries.filter((e) => e.reading).length} answers, about ${finalEst.bits.toFixed(1)} bits of identifying information.`);
+  announce(`File complete: ${entries.filter((e) => e.reading).length} answers, about ${finalEst.bits.toFixed(1)} bits of identifying information. ${finalEst.capped ? 'Your browser likely looks like nobody else.' : `Your browser looks like one in ${finalEst.oneIn < 1000 ? Math.round(finalEst.oneIn) : bigWords(finalEst.oneIn)}.`}`);
 }
 
 function buildReport() {

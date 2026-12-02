@@ -69,6 +69,12 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .hero__fact-v { font: 600 var(--k-fs-lg)/1.35 var(--k-font); color: var(--k-data); overflow-wrap: anywhere; min-height: 2.7em; font-variant-numeric: tabular-nums; }
 .hero__fact-v:has(+ .hero__fact-sub) { min-height: 0; }
 .hero__fact-sub { font-size: var(--k-fs-sm); line-height: 1.4; color: var(--k-dim-text); }
+/* "Exhibit 0X: opening" beat. Not a live region; the announcer reports the end. */
+.hero__reading { display: flex; align-items: center; gap: var(--k-s2); min-height: 1.5em; font-size: var(--k-fs-sm); letter-spacing: 0.04em; color: var(--k-dim-text); }
+.hero__reading-sw { width: 8px; height: 8px; flex: 0 0 auto; background: var(--hue, var(--k-dim)); }
+.hero__reading[data-phase="opening"] .hero__reading-sw { animation: k-blink 0.8s steps(2) infinite; }
+.hero__reading[data-phase="closed"] { color: var(--k-geo); }
+.hero__reading[data-phase="closed"] .hero__reading-sw { background: var(--k-geo); }
 .hero__actions { display: flex; flex-wrap: wrap; gap: var(--k-s3); }
 .hero__fine { color: var(--k-dim-text); font: 400 var(--k-fs-sm)/1.5 var(--k-font); }
 @media (max-width: 720px) {
@@ -103,6 +109,8 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .exhibit { display: grid; grid-template-columns: minmax(240px, 300px) minmax(0, 1fr); gap: var(--k-s8); padding: var(--k-s12) 0; border-top: 1px solid var(--k-border); }
 .exhibit__head { position: sticky; top: calc(var(--k-topbar) + var(--k-s6)); align-self: start; display: grid; gap: var(--k-s3); }
 .exhibit__no { font: 600 var(--k-fs-xs)/1 var(--k-font); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--hue); }
+.exhibit__state { color: var(--k-dim-text); }
+.exhibit[data-state="opening"] .exhibit__state { color: var(--k-geo); }
 .exhibit__title { font: 800 clamp(22px, 2.4vw, 30px)/1.1 var(--k-sans); letter-spacing: -0.02em; color: var(--k-body); }
 .exhibit__intro { color: var(--k-dim-text); font-size: var(--k-fs-md); line-height: 1.6; }
 .exhibit__meta { display: flex; align-items: center; gap: var(--k-s2); color: var(--k-data); font-size: var(--k-fs-sm); }
@@ -166,6 +174,34 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .k-legend--hi { border-color: var(--k-err); color: var(--k-err); }
 .k-legend--mid { border-color: var(--k-label); color: var(--k-label); }
 .k-legend--lo { border-color: var(--k-dim-text); color: var(--k-dim-text); }
+
+/* ── sticky exhibit rail (wide screens only) ───────────────────────── */
+.ex-rail { display: none; }
+@media (min-width: 1360px) {
+  .ex-rail {
+    display: block; position: fixed; z-index: 15; right: var(--k-s2); top: 50%; transform: translateY(-50%);
+    visibility: hidden; opacity: 0; transition: opacity var(--k-fast) ease, visibility 0s linear var(--k-fast);
+  }
+  .ex-rail[data-on="1"] { visibility: visible; opacity: 1; transition: opacity var(--k-fast) ease; }
+}
+.ex-rail__list { list-style: none; margin: 0; padding: 0; display: grid; }
+.ex-rail__a {
+  position: relative; display: flex; align-items: center; justify-content: flex-end; gap: var(--k-s2);
+  width: var(--k-tap); min-height: var(--k-tap); padding-right: var(--k-s2); text-decoration: none;
+  font: 600 var(--k-fs-xs)/1 var(--k-font); letter-spacing: 0.08em; color: var(--k-dim-text);
+}
+.ex-rail__tick { width: 12px; height: 2px; background: var(--k-border-strong); transition: width var(--k-fast) ease, background-color var(--k-fast) ease; }
+.ex-rail__a[data-state="opening"] .ex-rail__tick { background: var(--k-geo); }
+.ex-rail__a[data-state="done"] .ex-rail__tick { background: var(--hue); }
+.ex-rail__a[aria-current] { color: var(--k-select); }
+.ex-rail__a[aria-current] .ex-rail__tick { width: 20px; }
+.ex-rail__a:hover { color: var(--k-accent); }
+.ex-rail__t {
+  position: absolute; right: calc(100% + var(--k-s1)); top: 50%; transform: translateY(-50%);
+  padding: var(--k-s1) var(--k-s2); white-space: nowrap; background: var(--k-panel); border: 1px solid var(--k-border-strong); color: var(--k-body);
+  font-weight: 400; letter-spacing: 0.04em; opacity: 0; pointer-events: none; transition: opacity var(--k-fast) ease;
+}
+.ex-rail__a:hover .ex-rail__t, .ex-rail__a:focus-visible .ex-rail__t { opacity: 1; }
 
 /* ── live behaviour ──────────────────────────────────────────────────── */
 .live-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 240px), 1fr)); gap: var(--k-s2); }

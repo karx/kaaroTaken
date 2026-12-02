@@ -19,6 +19,7 @@ function bitCells(bits) {
 export function buildExhibits(root, indexRoot, groups, signals) {
   const cards = new Map();
   const exhibitBits = new Map();
+  const sections = new Map();
   const io = 'IntersectionObserver' in window
     ? new IntersectionObserver((entries) => {
       for (const e of entries) if (e.isIntersecting) { e.target.dataset.seen = '1'; io.unobserve(e.target); reveal(e.target); }
@@ -41,12 +42,13 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     const grid = h('div', { class: 'cards', role: 'list' });
     const section = h('section', { class: 'exhibit', id: `ex-${g.id}`, 'aria-labelledby': `ex-${g.id}-t` },
       h('header', { class: 'exhibit__head' },
-        h('p', { class: 'exhibit__no k-mono' }, `Exhibit ${g.no}`),
+        h('p', { class: 'exhibit__no k-mono' }, `Exhibit ${g.no}`, h('span', { class: 'exhibit__state' })),
         h('h3', { class: 'exhibit__title', id: `ex-${g.id}-t` }, g.title),
         h('p', { class: 'exhibit__intro' }, g.intro),
         h('p', { class: 'exhibit__meta' }, h('span', { class: 'exhibit__swatch', dataset: { group: g.id } }), bitsEl)),
       grid);
     section.style.setProperty('--hue', g.hue);
+    sections.set(g.id, section);
     root.append(section);
 
     indexRoot.append(h('li', {}, h('a', { href: `#ex-${g.id}` }, h('span', { class: 'k-mono' }, g.no), ' ', g.title)));
@@ -103,5 +105,12 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     for (const [g, el] of exhibitBits) if (groupBits[g] != null) el.textContent = `≈${groupBits[g].toFixed(1)} bits from this exhibit`;
   }
 
-  return { fill, setExhibitBits, cards };
+  function setExhibitState(id, phase) {
+    const sec = sections.get(id);
+    if (!sec) return;
+    sec.dataset.state = phase;
+    sec.querySelector('.exhibit__state').textContent = phase === 'opening' ? ' · opening' : ' · filed';
+  }
+
+  return { fill, setExhibitBits, setExhibitState, cards };
 }
