@@ -229,7 +229,23 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .verdict__pending { color: var(--k-dim-text); }
 .verdict__grid { display: grid; grid-template-columns: 1.4fr 1fr 1fr; gap: 1px; background: var(--k-border); border: 1px solid var(--k-border); }
 .verdict__stat { display: grid; gap: var(--k-s3); align-content: start; padding: var(--k-s6); background: var(--k-panel); min-width: 0; }
-.verdict__crowd { font: 800 clamp(34px, 5vw, 68px)/1 var(--k-sans); letter-spacing: -0.03em; color: var(--k-data); text-wrap: balance; }
+.verdict__stat--crowd { position: relative; }
+.verdict__crowd { font: 800 clamp(34px, 5vw, 68px)/1 var(--k-sans); letter-spacing: -0.03em; color: var(--k-data); text-wrap: balance; min-height: 2em; font-variant-numeric: tabular-nums; }
+.is-counting .verdict__crowd, .is-counting .verdict__bits { color: var(--k-body); }
+.verdict__seg { transition: flex-grow 2400ms var(--k-ease); }
+/* FILE CLOSED: the only stamp on the page, in kaaro orange. */
+.verdict__stamp {
+  justify-self: start; display: inline-grid; gap: 2px; margin-top: var(--k-s2); padding: var(--k-s2) var(--k-s3);
+  border: 2px solid var(--k-accent); color: var(--k-accent); transform: rotate(-4deg); transform-origin: left center;
+}
+.verdict__stamp-k { font: 700 var(--k-fs-lg)/1 var(--k-font); letter-spacing: 0.16em; text-transform: uppercase; }
+.verdict__stamp-t { font: 600 var(--k-fs-xs)/1.2 var(--k-font); letter-spacing: 0.08em; text-transform: uppercase; }
+.verdict__stamp[data-on="0"] { visibility: hidden; }
+.verdict__stamp[data-on="1"] { animation: k-stamp 260ms cubic-bezier(0.3, 1.4, 0.5, 1) both; }
+@keyframes k-stamp { from { opacity: 0; transform: rotate(-12deg) scale(1.9); } to { opacity: 1; transform: rotate(-4deg) scale(1); } }
+@media (min-width: 901px) {
+  .verdict__stamp { position: absolute; top: var(--k-s6); right: var(--k-s6); margin: 0; transform-origin: center; }
+}
 .verdict__bits { font: 600 clamp(34px, 4vw, 56px)/1 var(--k-font); color: var(--k-data); font-variant-numeric: tabular-nums; }
 .verdict__unit { font-size: 0.4em; color: var(--k-dim-text); }
 .verdict__hash { font-size: var(--k-fs-sm); line-height: 1.6; color: var(--k-label); overflow-wrap: anywhere; }
