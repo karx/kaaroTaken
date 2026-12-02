@@ -16,7 +16,7 @@ import { withTimeout, reducedMotion, bigWords } from './lib/util.js';
 import { createTracker } from './behaviour/tracker.js';
 import { buildExhibits } from './ui/cards.js';
 import { createMeter } from './ui/meter.js';
-import { initHero, setQuestions, setFileNo } from './ui/hero.js';
+import { initHero, setQuestions, setFact, setFileNo } from './ui/hero.js';
 import { initLive } from './ui/live.js';
 import { renderVerdict } from './ui/verdict.js';
 import { renderComputed, enableDownload, initPrint } from './ui/transparency.js';
@@ -72,10 +72,26 @@ function beat(g, phase) {
 
 function announce(msg) { document.getElementById('announcer').textContent = msg; }
 
+function facts(signal, reading) {
+  if (!reading) return;
+  if (signal.id === 'webgl.renderer') {
+    const r = String(reading.value.renderer || '').replace(/^ANGLE \((.*)\)$/, '$1').split(',').slice(0, 2).join(',').trim();
+    setFact('gpu', r || 'a GPU that declined to name itself');
+  }
+  if (signal.id === 'locale.timezone') {
+    const d = new Date();
+    const off = -d.getTimezoneOffset();
+    const utc = `UTC${off < 0 ? '−' : '+'}${String(Math.floor(Math.abs(off) / 60)).padStart(2, '0')}:${String(Math.abs(off) % 60).padStart(2, '0')}`;
+    setFact('clock', d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }), `${reading.value.tz.replace(/_/g, ' ')} · ${utc}`);
+  }
+  if (signal.id === 'screen.size') setFact('screen', `${reading.value.w} × ${reading.value.h} at ${devicePixelRatio}×`);
+}
+
 function apply({ signal, reading }) {
   const bits = bitsFor(signal, reading);
   entries.push({ signal, reading, bits });
   dossier.fill(signal.id, reading, bits);
+  facts(signal, reading);
   const est = estimate(entries);
   dossier.setExhibitBits(est.groups);
   meter.update({ count: entries.length, ...est });

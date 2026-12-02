@@ -75,11 +75,16 @@
     <section class="hero" aria-labelledby="hero-title">
       <p class="k-eyebrow hero__kicker">Case file. <span class="hero__file" id="file-no">assembling…</span><time id="opened-at" class="k-sr"></time></p>
       <h1 id="hero-title" class="hero__title">Your browser just gave you away.</h1>
-      <p class="hero__lede">You arrived <span class="hero__age"><span id="age">0.0</span>&#8239;s</span> ago. It has already answered <strong class="hero__count"><span id="q-count">0</span> questions</strong>. Nothing leaves this tab.</p>
+      <p class="hero__lede"><span class="hero__age"><span id="age">0.0</span>&#8239;s</span> on this page. <strong class="hero__count"><span id="q-count">0</span> questions</strong> answered. Nothing leaves this tab.</p>
       <div class="hero__actions">
         <a class="k-btn k-btn--accent" id="hero-cta" href="#file"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg><span>Open the file</span></a>
         <a class="hero__private" href="#transparency">How this stays private</a>
       </div>
+      <ol class="hero__facts" id="facts" aria-label="First findings" aria-live="polite">
+        <li class="hero__fact" data-fact="gpu"><span class="k-eyebrow">Your machine</span><span class="hero__fact-v redact">████████████████</span></li>
+        <li class="hero__fact" data-fact="clock"><span class="k-eyebrow">Your clock</span><span class="hero__fact-v redact">██████████</span></li>
+        <li class="hero__fact" data-fact="screen"><span class="k-eyebrow">Your screen</span><span class="hero__fact-v redact">█████████████</span></li>
+      </ol>
     </section>
 
     <noscript>
@@ -92,8 +97,9 @@
     <section class="file" id="file" aria-labelledby="file-title">
       <header class="section-head">
         <p class="k-eyebrow">The file</p>
-        <h2 id="file-title" class="section-title">Ten exhibits. Assembled while you read the last paragraph.</h2>
-        <p class="section-lede">Each card is one question your browser answered. Each bit halves the crowd you hide in. <span class="k-legend k-legend--hi">High</span>, <span class="k-legend k-legend--mid">medium</span> and <span class="k-legend k-legend--lo">low</span> mark how much that answer narrows you down, in bits.</p>
+        <h2 id="file-title" class="section-title">Ten exhibits. Assembled while you read the headline.</h2>
+        <p class="section-lede">One card per question your browser answered. Each bit halves the crowd you hide in.</p>
+        <p class="file__legend k-mono">Narrows you down: <span class="k-legend k-legend--hi">High</span> <span class="k-legend k-legend--mid">Medium</span> <span class="k-legend k-legend--lo">Low</span></p>
         <p class="hero__reading k-mono" id="reading" data-phase="idle"><span class="hero__reading-sw" aria-hidden="true"></span><span id="reading-t">Opening the file…</span></p>
         <ol class="exhibit-index" id="exhibit-index" aria-label="Exhibits"></ol>
       </header>

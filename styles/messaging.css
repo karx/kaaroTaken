@@ -15,13 +15,20 @@
   .k-verdict-link { margin-left: auto; padding-right: 0; }
   .k-verdict-link__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* still the accessible name */
   .k-verdict-link__short { display: inline; }
-  .k-meter__crowd { display: none !important; } /* the verdict is one tap away; the bar has no room */
+  :root[data-crowd] .k-verdict-link { display: none; } /* the crowd number replaces it once revealed */
+  :root[data-crowd] .k-meter__crowd { margin-left: auto; }
 }
+
+@media (max-width: 340px) { .k-topbar { gap: var(--k-s2); padding: 0 var(--k-s2); letter-spacing: 0; } .k-meter { gap: var(--k-s2); } .k-meter > div { gap: 2px; } }
 
 /* ── hero: short kicker, one line, one orange action ─────────────────── */
 .hero__title { max-width: 20ch; }
 .hero__age { font: 600 0.95em/1 var(--k-font); letter-spacing: -0.02em; color: var(--k-data); }
-.hero__lede { max-width: 36ch; }
+.hero__lede { max-width: 46ch; }
+/* the three raw first findings stay (Kartik: real values are the point), just quieter than the headline */
+.hero__facts { gap: 1px; }
+.hero__fact { padding: var(--k-s3) var(--k-s4); }
+.hero__fact-v { min-height: 0; font-size: var(--k-fs-md); }
 .hero__private {
   position: relative; display: inline-flex; align-items: center; min-height: var(--k-tap);
   color: var(--k-dim-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
@@ -30,6 +37,8 @@
 @media (max-width: 720px) {
   .hero { gap: var(--k-s5); }
 }
+
+.file__legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--k-s2) var(--k-s3); font-size: var(--k-fs-xs); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--k-dim-text); }
 
 /* ── mobile exhibit strip: 01–10 in one slim row ─────────────────────── */
 @media (max-width: 720px) {

@@ -14,6 +14,7 @@ export function initMessaging() {
       cta.setAttribute('href', '#gave-away');
       cta.querySelector('span').textContent = 'See what gave you away';
     },
-    revealCrowd() { $('m-crowd-wrap').hidden = false; },
+    // On the narrowest top bars the crowd takes the verdict link's slot: you're at the verdict by now.
+    revealCrowd() { $('m-crowd-wrap').hidden = false; document.documentElement.dataset.crowd = '1'; },
   };
 }
