@@ -89,7 +89,7 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     c.el.dataset.level = absent ? 'none' : lv;
     c.el.removeAttribute('aria-busy');
     c.text = absent ? 'Not exposed by your browser' : String(reading.display ?? JSON.stringify(reading.value));
-    c.valueEl.dataset.size = c.text.length > 72 ? 'long' : c.text.length > 32 ? 'mid' : 'short';
+    c.valueEl.dataset.size = c.text.length > 72 ? 'long' : c.text.length > 26 ? 'mid' : 'short';
     c.noteEl.textContent = absent ? 'This API is missing, blocked or refused. Absence can be a signal too, but a weak one.' : (reading.note || '');
     c.bitsWrap.replaceChildren(
       h('span', { class: 'bits__n k-mono' }, `≈${bits.toFixed(1)} bits`),
