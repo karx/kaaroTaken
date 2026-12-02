@@ -7,7 +7,7 @@
  * tab, on request. Nothing is sent or stored.
  *
  * It does contain readings from the visitor's own browser (that's the point of the
- * site), so the notice says so. It never contains the share-card signature name,
+ * site), so the notice says so. It never contains the snapshot signature name,
  * and only the first 16 characters of the combined fingerprint.
  */
 const trunc = (v, n = 120) => { const t = String(v ?? ''); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
@@ -18,7 +18,7 @@ export function buildDiagnostics({ version, now = new Date(), t = performance.no
   return {
     generator: `kaaroTaken ${version} — https://github.com/karx/kaaroTaken`,
     generatedAt: now.toISOString(),
-    notice: 'Built in your browser on request. Nothing was sent or stored. It includes readings from this browser, so paste it only where you mean to share them. The share-card signature is never included.',
+    notice: 'Built in your browser on request. Nothing was sent or stored. It includes readings from this browser, so paste it only where you mean to share them. The snapshot signature is never included.',
     msSincePageStart: Math.round(t),
     debug,
     env,
@@ -29,7 +29,7 @@ export function buildDiagnostics({ version, now = new Date(), t = performance.no
       estimate: estimate ? { bits: +estimate.bits.toFixed(2), oneIn: Math.round(estimate.oneIn), capped: estimate.capped, byExhibit: Object.fromEntries(Object.entries(estimate.groups).map(([k, v]) => [k, +v.toFixed(2)])) } : null,
     },
     signals: signals.map((s) => ({ id: s.id, group: s.group, status: s.status, ms: s.ms, bits: s.bits ?? null, display: trunc(s.display), error: s.error ? trunc(s.error) : undefined })),
-    shareCard: card,
+    snapshot: card,
     devtools,
     events,
   };

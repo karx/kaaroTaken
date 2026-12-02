@@ -255,7 +255,7 @@ test('diagnostics: summarises signals and estimate, truncates the hash, carries 
   assert.equal(report.summary.slowest[0].id, 'b');
   assert.ok(report.signals[0].display.length <= 120);
   assert.match(report.notice, /Nothing was sent or stored/);
-  assert.equal(report.shareCard.hasSignature, true);
+  assert.equal(report.snapshot.hasSignature, true);
   const text = JSON.stringify(report);
   assert.ok(!/abcdef0123456789f/.test(text), 'only the 16-char prefix');
   assert.doesNotThrow(() => JSON.parse(text));

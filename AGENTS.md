@@ -39,11 +39,17 @@ Add an object to the relevant `src/signals/*.js` module (or a new module registe
 - Motion: 150ms colour transitions; reveal animations (`src/ui/reveal.js` redaction swipe, verdict countdown, stamp) must check `reducedMotion()` and the CSS `prefers-reduced-motion` block. New motion ships with an instant, final-state fallback.
 - Don't use `--k-dim` for text (contrast fails); use `--k-dim-text`.
 
+## Diagnostics (spike)
+
+- Log through `src/lib/log.js` (`log(ns, msg, data)` / `timer()`), never `console.warn/error` (the smoke test requires a clean console). Quiet by default; `?debug=1` prints everything. Never log a visitor-typed value (the snapshot signature is logged as a boolean only).
+- `window.kaaroTaken.report()` is built on request, in the tab; it must stay free of the signature and of full fingerprints. Nothing is posted anywhere.
+- The Cheater overlay (`src/ui/cheater.js`) and detector (`src/devtools/detect.js`) are a spike: see `docs/SPIKE-devtools.md` before changing weights or adding a heuristic, and add a unit test with injected measurements.
+
 ## Checks before a PR
 
 ```sh
 cd tools && npm install && cd ..
-node --test tests/card.test.mjs                           # share-card builder + filtering unit tests (no browser)
+node --test tests/card.test.mjs tests/devtools.test.mjs                           # snapshot builder + filtering + DevTools heuristics unit tests (no browser)
 python3 -m http.server 8765 &
 BASE=http://localhost:8765/ node tests/smoke.mjs          # must print "all checks passed"
 REDUCED=1 BASE=http://localhost:8765/ node tests/smoke.mjs
