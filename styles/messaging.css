@@ -52,3 +52,39 @@
 
 /* ── verdict: bits, said once, with its gloss ────────────────────────── */
 .verdict__of { margin-top: calc(var(--k-s2) * -1); font: 400 var(--k-fs-lg)/1.3 var(--k-font); color: var(--k-body); }
+
+/* ── drift check ─────────────────────────────────────────────────────── */
+.drift { margin-top: var(--k-s12); padding: var(--k-s6); background: var(--k-panel); border: 1px solid var(--k-border); border-top: 2px solid var(--k-select); display: grid; gap: var(--k-s4); }
+.drift[hidden] { display: none; }
+.drift__title { font: 800 var(--k-fs-2xl)/1.15 var(--k-sans); letter-spacing: -0.02em; color: var(--k-body); }
+.drift__lede { max-width: var(--k-measure); font-size: var(--k-fs-lg); }
+.drift__grid { display: grid; grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); gap: var(--k-s8); align-items: start; }
+.drift__mine, .drift__theirs { display: grid; gap: var(--k-s3); align-content: start; min-width: 0; }
+.drift__code, .drift__input {
+  width: 100%; min-height: var(--k-tap); padding: var(--k-s3); background: var(--k-card); border: 1px solid var(--k-border-strong);
+  font: 400 var(--k-fs-sm)/1.5 var(--k-font); color: var(--k-label);
+}
+.drift__code { text-overflow: ellipsis; }
+.drift__input { color: var(--k-body); resize: vertical; overflow-wrap: anywhere; }
+.drift__input::placeholder { color: var(--k-dim-text); }
+.drift__actions { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
+.drift__status { min-height: 1.5em; font-size: var(--k-fs-sm); color: var(--k-geo); }
+.drift__note, .drift__hint, .drift__none { font-size: var(--k-fs-sm); color: var(--k-dim-text); line-height: 1.5; }
+.k-btn[data-copied] { color: var(--k-geo); border-color: var(--k-geo); }
+.drift__error { padding: var(--k-s3) var(--k-s4); border-left: 2px solid var(--k-err); background: var(--k-card); color: var(--k-body); font-size: var(--k-fs-md); }
+.drift__result { display: grid; gap: var(--k-s4); }
+.drift__result:empty { display: none; }
+.drift__summary { font: 800 var(--k-fs-xl)/1.3 var(--k-sans); letter-spacing: -0.01em; color: var(--k-geo); }
+.drift__summary[data-outcome="same"], .drift__summary[data-outcome="likely"] { color: var(--k-err); }
+.drift__overall { font-size: var(--k-fs-xs); color: var(--k-dim-text); overflow-wrap: anywhere; }
+.drift__block { display: grid; gap: var(--k-s2); padding-top: var(--k-s3); border-top: 1px solid var(--k-border); }
+.drift__h { font: 600 var(--k-fs-xs)/1.4 var(--k-font); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--k-label); }
+.drift__h-n { color: var(--k-dim-text); letter-spacing: 0.04em; }
+.drift__list { list-style: none; margin: 0; padding: 0; display: grid; }
+.drift__row { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: var(--k-s1) var(--k-s3); align-items: baseline; padding: var(--k-s2) 0; border-bottom: 1px solid var(--k-border); font-size: var(--k-fs-md); }
+.drift__no { font-size: var(--k-fs-xs); color: var(--k-label); }
+.drift__why { grid-column: 2 / -1; font-size: var(--k-fs-sm); color: var(--k-dim-text); }
+.drift__row[data-state="changed"] .drift__tag { color: var(--k-label); border-color: var(--k-label); }
+.drift__same summary { cursor: pointer; display: flex; align-items: center; min-height: var(--k-tap); font: 600 var(--k-fs-xs)/1 var(--k-font); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--k-dim-text); }
+.drift__same summary:hover, .drift__same[open] summary { color: var(--k-select); }
+@media (max-width: 860px) { .drift__grid { grid-template-columns: 1fr; gap: var(--k-s6); } .drift { padding: var(--k-s4); } }
