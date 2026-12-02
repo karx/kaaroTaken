@@ -1,0 +1,13 @@
+# kaaroTaken on Netlify: no build step, publish the repo root.
+[build]
+  publish = "."
+  command = ""
+
+# The 404 page uses /kaaroTaken/ absolute paths for GitHub Pages; on Netlify
+# serve it at the root path instead.
+[[redirects]]
+  from = "/kaaroTaken/*"
+  to = "/:splat"
+  status = 200
+
+# Headers live in _headers (same rules, one source of truth).

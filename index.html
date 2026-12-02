@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex,nofollow">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; manifest-src 'self'; media-src 'self'; base-uri 'none'; form-action 'none'; object-src 'none'">
+  <meta name="referrer" content="no-referrer">
+  <title>kaaroTaken — what your browser gave away</title>
+  <meta name="description" content="Open this page and your browser starts answering questions about you. kaaroTaken reads 40+ fingerprinting signals, live, and shows you every answer. Nothing leaves the tab.">
+  <meta name="theme-color" content="#000000">
+  <meta name="color-scheme" content="dark">
+
+  <!-- kaaroShare: static, generic card. Never contains a visitor's data. -->
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="kaaro">
+  <meta property="og:title" content="taken. — what your browser gave away">
+  <meta property="og:description" content="A page that reads your browser the way ad networks do, then shows you the file. 40+ signals. Nothing stored.">
+  <meta property="og:url" content="https://karx.github.io/kaaroTaken/">
+  <meta property="og:image" content="https://karx.github.io/kaaroTaken/assets/og/kaarotaken-og.jpg">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="A black case file headed “taken.” with redacted lines and the words: your browser already answered 40 questions about you.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="taken. — what your browser gave away">
+  <meta name="twitter:description" content="A page that reads your browser the way ad networks do, then shows you the file. Nothing stored.">
+  <meta name="twitter:image" content="https://karx.github.io/kaaroTaken/assets/og/kaarotaken-og.jpg">
+  <meta name="twitter:image:alt" content="A black case file headed “taken.” with redacted lines.">
+
+  <link rel="icon" href="assets/icons/favicon.svg" type="image/svg+xml">
+  <link rel="icon" href="assets/icons/favicon-32.png" sizes="32x32" type="image/png">
+  <link rel="apple-touch-icon" href="assets/icons/apple-touch-icon.png">
+  <link rel="manifest" href="manifest.webmanifest">
+  <link rel="preload" href="assets/fonts/ibm-plex-mono-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/dossier.css">
+  <script type="module" src="src/main.js"></script>
+</head>
+<body>
+  <svg class="k-sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-share" viewBox="0 0 24 24"><path d="M12 3v12M7 8l5-5 5 5M5 13v8h14v-8"/></symbol>
+    <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
+    <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></symbol>
+    <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
+    <symbol id="i-motion" viewBox="0 0 24 24"><path d="M7 2h10v20H7zM11 18h2M3 8v8M21 8v8"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M3 11l18-8-8 18-2-8z"/></symbol>
+  </svg>
+
+  <a class="k-skip" href="#file">Skip to the file</a>
+
+  <header class="k-topbar" id="topbar">
+    <a class="k-brand" href="#top"><span class="k-brand__kaaro">kaaro</span><span class="k-brand__slash">/</span><span class="k-brand__name">taken</span><span class="k-sr">, back to top</span></a>
+    <dl class="k-meter" aria-label="Running estimate">
+      <div><dt>Signals</dt><dd><span id="m-count">0</span><span class="k-meter__of">/<span id="m-total">0</span></span></dd></div>
+      <div><dt>Bits</dt><dd id="m-bits">0.0</dd></div>
+      <div class="k-meter__crowd"><dt>One in</dt><dd id="m-crowd">1</dd></div>
+      <div class="k-meter__time"><dt>On page</dt><dd id="m-time">00:00</dd></div>
+    </dl>
+    <nav class="k-nav" aria-label="Sections">
+      <a href="#file">File</a><a href="#behaviour">Behaviour</a><a href="#verdict">Verdict</a><a href="#transparency">Transparency</a><a href="#share">Share</a>
+    </nav>
+    <div class="k-strip" id="strip" aria-hidden="true"></div>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <p class="k-eyebrow hero__kicker">Case file <span class="hero__file" id="file-no">assembling…</span> · opened <time id="opened-at"></time></p>
+      <h1 id="hero-title" class="hero__title">You arrived <span class="hero__age"><span id="age">0.0</span>&#8239;seconds</span> ago.</h1>
+      <p class="hero__lede">Your browser has already answered <strong class="hero__count"><span id="q-count">0</span> questions</strong> about you. Nobody asked you. Nothing prompted you. Ad networks read the same answers on most of the pages you visit. This one is going to show you every answer, then forget them.</p>
+      <p class="hero__from" id="from-line" hidden></p>
+      <ol class="hero__facts" id="facts" aria-label="First findings" aria-live="polite">
+        <li class="hero__fact" data-fact="gpu"><span class="k-eyebrow">Your machine</span><span class="hero__fact-v redact">████████████████</span></li>
+        <li class="hero__fact" data-fact="clock"><span class="k-eyebrow">Your clock</span><span class="hero__fact-v redact">██████████</span></li>
+        <li class="hero__fact" data-fact="screen"><span class="k-eyebrow">Your screen</span><span class="hero__fact-v redact">█████████████</span></li>
+      </ol>
+      <div class="hero__actions">
+        <a class="k-btn k-btn--accent" href="#file"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg>Open the file</a>
+        <a class="k-btn" href="#transparency"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg>What we keep</a>
+      </div>
+      <p class="hero__fine">Nothing leaves this tab. No cookies, no analytics, no server. You can check: open the network tab and watch.</p>
+    </section>
+
+    <noscript>
+      <section class="noscript">
+        <h2>This file needs JavaScript.</h2>
+        <p>That is part of the point: JavaScript is how pages read your browser. With it off, this page can’t show you what was disclosed. Your request headers still carried your User-Agent, languages and IP address to the server. Only the telling stops.</p>
+      </section>
+    </noscript>
+
+    <section class="file" id="file" aria-labelledby="file-title">
+      <header class="section-head">
+        <p class="k-eyebrow">The file</p>
+        <h2 id="file-title" class="section-title">Ten exhibits. Assembled while you read the last paragraph.</h2>
+        <p class="section-lede">Each card is one question your browser answered. <span class="k-legend k-legend--hi">High</span>, <span class="k-legend k-legend--mid">medium</span> and <span class="k-legend k-legend--lo">low</span> mark how much that answer narrows you down, in bits — every bit halves the crowd you hide in.</p>
+        <ol class="exhibit-index" id="exhibit-index" aria-label="Exhibits"></ol>
+      </header>
+      <div id="exhibits"></div>
+    </section>
+
+    <section class="behaviour" id="behaviour" aria-labelledby="behaviour-title">
+      <header class="section-head">
+        <p class="k-eyebrow">Exhibit 11 · Live</p>
+        <h2 id="behaviour-title" class="section-title">How you move.</h2>
+        <p class="section-lede">Fingerprints identify the device. Behaviour identifies the person holding it. Fraud and bot-detection scripts record exactly this, on login and checkout pages, continuously. These numbers update as you read.</p>
+      </header>
+      <div class="live-grid" id="live-grid"></div>
+      <div class="live-extra">
+        <div class="typing">
+          <label class="k-eyebrow" for="typing-box">Typing cadence test <span class="k-tag">optional</span></label>
+          <textarea id="typing-box" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" placeholder="Type anything here — a sentence you’d type often. Only the timing between keys is measured. The text is never read."></textarea>
+          <p class="typing__note">We pair each key-down with its key-up to time it, then drop which key it was. Your words never leave this box, and we never read them.</p>
+        </div>
+        <div class="motion">
+          <p class="k-eyebrow">Device motion <span class="k-tag">opt-in</span></p>
+          <p class="motion__note">Phones expose accelerometer readings fine enough to tell your grip and your hand tremor. On some devices any page gets them without asking. Here they stay off unless you turn them on.</p>
+          <button class="k-btn" id="motion-btn" type="button" aria-pressed="false"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-motion"/></svg>Read my motion sensors</button>
+          <p class="motion__status k-mono" id="motion-status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+
+    <section class="verdict" id="verdict" aria-labelledby="verdict-title">
+      <header class="section-head">
+        <p class="k-eyebrow">Verdict</p>
+        <h2 id="verdict-title" class="section-title">The file, closed.</h2>
+      </header>
+      <div class="verdict__body" id="verdict-body" aria-live="polite">
+        <p class="verdict__pending k-mono">Waiting for the last exhibits…</p>
+      </div>
+      <details class="method">
+        <summary>How “one in N” was calculated, and why you should doubt it</summary>
+        <div class="method__body">
+          <p>There is no server here, so this is not a comparison with other visitors. Each signal carries a prior weight in bits, taken from large published studies: Eckersley’s Panopticlick (2010), Laperdrix et al.’s AmIUnique (2016) and Gómez-Boix et al.’s “Hiding in the Crowd” (2018). Weights are lowered for 2026 changes such as User-Agent reduction, fixed plugin lists and mDNS WebRTC candidates.</p>
+          <p>Signals are correlated: your GPU predicts your WebGL hash, your OS predicts your fonts. Exhibits predict each other too: your operating system shapes your fonts, voices, emoji and User-Agent. So within each exhibit we take the strongest signal plus a quarter of the rest, add the exhibits, halve the sum, and cap at log₂(5.5 billion internet users) ≈ 32.4 bits. “One in N” is 2<sup>bits</sup>.</p>
+          <p>Treat it as an order of magnitude. On a big real-world sample, Gómez-Boix found a third of browsers unique; Laperdrix found almost all desktops unique. Phones, especially iPhones, hide in bigger crowds. Behaviour is shown but never counted.</p>
+        </div>
+      </details>
+      <div class="defend">
+        <h3 class="defend__title">What you can do about it</h3>
+        <ol class="defend__list">
+          <li><strong>Use a browser that resists fingerprinting by default.</strong> Tor Browser and Mullvad Browser make everyone look the same. Brave randomises canvas, audio and WebGL per site. Firefox has fingerprinting protection on in strict mode and in private windows; <span class="k-mono">privacy.resistFingerprinting</span> goes further.</li>
+          <li><strong>Blend in, don’t stand out.</strong> Every customisation is a bit: unusual fonts, extensions, zoom levels, language lists. The default setup is the best disguise.</li>
+          <li><strong>Block the trackers, not just the ads.</strong> uBlock Origin (or its Lite version), with the EasyPrivacy list, stops most fingerprinting scripts loading at all. That works better than trying to hide what they would read.</li>
+          <li><strong>Separate your identities.</strong> Use containers or separate browser profiles for work, shopping and personal accounts, so one fingerprint doesn’t join them up.</li>
+          <li><strong>Turn on Global Privacy Control.</strong> In some places a site has to treat it as an opt-out of sale or sharing. Do Not Track mostly just adds a bit.</li>
+          <li><strong>Deny permissions by default</strong> and clear the ones you granted. Your past choices are part of the file.</li>
+        </ol>
+      </div>
+    </section>
+
+    <section class="transparency" id="transparency" aria-labelledby="transparency-title">
+      <header class="section-head">
+        <p class="k-eyebrow">Transparency</p>
+        <h2 id="transparency-title" class="section-title">What this page keeps: nothing.</h2>
+      </header>
+      <div class="claims">
+        <ul class="claims__list">
+          <li><span class="claims__k">Computed</span><span>Everything in the file, inside this tab, by the JavaScript in <a href="https://github.com/karx/kaaroTaken">src/ in the public repo</a>.</span></li>
+          <li><span class="claims__k">Sent</span><span>Nothing. The only requests after loading are five timing probes to this site’s own <span class="k-mono">assets/probe.txt</span>, which carry no data.</span></li>
+          <li><span class="claims__k">Stored</span><span>Nothing. No cookies, no localStorage, no IndexedDB, no service worker. We read whether storage is available; we never write to it.</span></li>
+          <li><span class="claims__k">Third parties</span><span>None. No analytics, fonts, CDNs or STUN servers. A Content-Security-Policy blocks connections to any other origin.</span></li>
+          <li><span class="claims__k">Prompts</span><span>None, unless you press the motion button. Permissions are queried, not requested.</span></li>
+          <li><span class="claims__k">Still seen</span><span>Like every website, the host (GitHub Pages or Netlify) receives your IP address, User-Agent and the time in its standard server logs when you load the page. We don’t read those logs.</span></li>
+        </ul>
+        <div class="verify">
+          <h3 class="verify__title">Check it yourself</h3>
+          <ol>
+            <li>Open developer tools (F12 or ⌥⌘I) and go to the Network tab.</li>
+            <li>Reload. Every request is to this site: HTML, CSS, JS modules, fonts, icons and <span class="k-mono">probe.txt</span>.</li>
+            <li>In Application → Storage, cookies and local storage for this site are empty.</li>
+          </ol>
+          <button class="k-btn k-btn--accent" id="download-btn" type="button" disabled><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Download my file (JSON)</button>
+          <p class="verify__note">The download is built in your browser from what you see on this page. It doesn’t touch a server.</p>
+        </div>
+      </div>
+      <details class="computed">
+        <summary>Every value this page computes (<span id="computed-count">0</span>)</summary>
+        <ul class="computed__list" id="computed-list"></ul>
+      </details>
+    </section>
+
+    <section class="share" id="share" aria-labelledby="share-title">
+      <header class="section-head">
+        <p class="k-eyebrow">Pass it on</p>
+        <h2 id="share-title" class="section-title">Show someone their file.</h2>
+        <p class="section-lede">Sharing sends the link and this card. It never includes your results, and they wouldn’t be in it anyway: their browser will tell its own story.</p>
+      </header>
+      <div class="share__grid">
+        <img class="share__card" src="assets/og/kaarotaken-og.jpg" width="1200" height="630" alt="The share card: a black case file headed “taken.” with redacted lines." loading="lazy" decoding="async">
+        <div class="share__panel">
+          <label class="k-eyebrow" for="from-input">Sign it <span class="k-tag">optional</span></label>
+          <input id="from-input" class="share__input" type="text" maxlength="40" autocomplete="off" placeholder="Your first name">
+          <p class="share__hint">Adds “<span id="from-preview">Someone</span> thought you should see this” to their page. Only the name you type goes into the link.</p>
+          <div class="share__actions">
+            <button class="k-btn k-btn--accent" id="share-btn" type="button"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Share</button>
+            <button class="k-btn" id="copy-btn" type="button"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-link"/></svg><span>Copy link</span></button>
+            <button class="k-btn" id="qr-btn" type="button" aria-expanded="false" aria-controls="qr-panel"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>QR code</button>
+          </div>
+          <div class="share__qr" id="qr-panel" hidden></div>
+          <p class="share__url k-mono" id="share-url"></p>
+          <p class="share__status" id="share-status" role="status" aria-live="polite"></p>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="k-footer">
+    <p><strong>kaaroTaken</strong> is part of kaaro. Source: <a href="https://github.com/karx/kaaroTaken">github.com/karx/kaaroTaken</a>.</p>
+    <p>Inspired by <a href="https://sinceyouarrived.world/taken" rel="noopener">taken.</a>, Vol. IV of <em>Since You Arrived</em> by Matt at Rise Up Labs, and by the EFF’s <a href="https://coveryourtracks.eff.org/" rel="noopener">Cover Your Tracks</a> and <a href="https://amiunique.org/" rel="noopener">AmIUnique</a>.</p>
+    <p class="k-footer__fine">noindex · no cookies · no analytics · no server</p>
+  </footer>
+
+  <div class="k-sr" id="announcer" role="status" aria-live="polite"></div>
+</body>
+</html>
