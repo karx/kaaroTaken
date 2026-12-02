@@ -132,6 +132,15 @@ for (const vp of [
     await page.click('#copy-btn'); await page.waitForTimeout(200);
     const leaked = reqs.filter((u) => /Zed|Quux/i.test(decodeURIComponent(u)));
     leaked.length ? fail(`signature appeared in a request: ${leaked}`) : ok('signature never appears in any request');
+    // Diagnostics: window.kaaroTaken.report() is JSON, built on request, and never contains the signature.
+    {
+      const rep = await page.evaluate(() => JSON.stringify(window.kaaroTaken.report()));
+      const r = JSON.parse(rep);
+      /Zed|Quux/i.test(rep) ? fail('diagnostics report contains the signature') : ok('report() has no signature');
+      r.signals?.length >= 30 && r.summary?.estimate && r.devtools?.results?.length >= 5 && r.events?.length > 10 && /Nothing was sent or stored/.test(r.notice)
+        ? ok(`report(): ${r.signals.length} signals, ${r.devtools.results.length} heuristics, ${r.events.length} events, ${(rep.length / 1024).toFixed(0)} kB JSON`) : fail('report() is missing parts');
+      (await page.$$('#cheater')).length ? fail('Cheater overlay appeared in a normal run (automation must not trigger it)') : ok('no overlay in a normal run');
+    }
     const maxlen = await page.getAttribute('#card-name', 'maxlength');
     await page.fill('#card-name', '');
     await page.waitForFunction(() => document.getElementById('card-preview').dataset.signed === '0', null, { timeout: 10000 }).catch(() => fail('clearing the name did not unsign the snapshot'));
@@ -164,6 +173,80 @@ for (const vp of [
   logs.length ? fail(`console:\n    ${logs.join('\n    ')}`) : ok('clean console');
   await ctx.close();
 }
+// ── Cheater overlay (spike): forced trigger, both motion modes, then a simulated real detection ──
+for (const motion of ['no-preference', 'reduce']) {
+  const calm = motion === 'reduce';
+  console.log(`\ncheater overlay · ${calm ? 'prefers-reduced-motion: reduce' : 'motion allowed'}`);
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 }, reducedMotion: motion });
+  const page = await ctx.newPage();
+  const logs = []; const reqs = [];
+  page.on('console', (m) => { if (['error', 'warning'].includes(m.type()) && !/^No available adapters\.$/.test(m.text())) logs.push(`${m.type()}: ${m.text()}`); });
+  page.on('pageerror', (e) => logs.push(`pageerror: ${e.message}`));
+  page.on('request', (r) => reqs.push(r.url()));
+  await page.goto(BASE + '?cheater=1', { waitUntil: 'load' });
+  await page.waitForSelector('#cheater', { timeout: 10000 }).catch(() => fail('overlay never appeared with ?cheater=1'));
+  const attrs = await page.$eval('#cheater', (e) => ({ role: e.getAttribute('role'), modal: e.getAttribute('aria-modal'), motion: e.dataset.motion, labelled: !!document.getElementById(e.getAttribute('aria-labelledby')) }));
+  attrs.role === 'dialog' && attrs.modal === 'true' && attrs.labelled ? ok('overlay is a labelled modal dialog') : fail(`dialog attrs: ${JSON.stringify(attrs)}`);
+  attrs.motion === (calm ? 'calm' : 'fly') ? ok(`data-motion=${attrs.motion}`) : fail(`data-motion=${attrs.motion}`);
+  const signal = await page.textContent('#cheater-signal');
+  /^Signal: /.test(signal) ? ok(`signal line: “${signal.trim()}”`) : fail(`signal line: ${signal}`);
+  const anim = await page.evaluate(() => ({
+    flyer: getComputedStyle(document.querySelector('.cheater__flyer')).animationName,
+    card: getComputedStyle(document.querySelector('.cheater__card')).animationName,
+    wing: getComputedStyle(document.querySelector('.cu-wing')).animationName,
+    infinite: document.getAnimations().filter((a) => a.effect?.target?.closest?.('.cheater') && a.effect.getComputedTiming().iterations === Infinity).length,
+  }));
+  if (calm) (anim.flyer === 'none' && anim.card === 'none' && anim.wing === 'none' && anim.infinite === 0) ? ok('reduced motion: nothing flies, flaps or loops (just the fade)') : fail(`reduced motion still animates: ${JSON.stringify(anim)}`);
+  else (anim.flyer.includes('fly') && anim.wing.includes('flap')) ? ok('motion allowed: unicorn fly-in + wing flap animations are on') : fail(`fly animations missing: ${JSON.stringify(anim)}`);
+  (await page.evaluate(() => document.activeElement?.id)) === 'cheater-close' ? ok('focus moves into the dialog') : fail('focus did not move into the dialog');
+  (await page.evaluate(() => document.querySelector('main').inert)) ? ok('page behind is inert') : fail('page behind is not inert');
+  let escaped = 0;
+  for (let i = 0; i < 9; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement)))) escaped++; }
+  for (let i = 0; i < 3; i++) { await page.keyboard.press('Shift+Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement)))) escaped++; }
+  escaped ? fail(`focus escaped the dialog ${escaped}×`) : ok('focus is trapped (Tab and Shift+Tab)');
+  await page.click('#cheater summary');
+  /Window size delta|Forced/.test(await page.textContent('.cheater__why')) ? ok('“How we know” lists the signals with measurements') : fail('How we know is empty');
+  await page.keyboard.press('Escape');
+  (await page.$$('#cheater')).length === 0 && !(await page.evaluate(() => document.querySelector('main').inert)) ? ok('Esc dismisses and un-inerts the page') : fail('Esc did not dismiss');
+  await page.evaluate(() => window.kaaroTaken.devtools.simulate('forced')); await page.waitForTimeout(400);
+  (await page.$$('#cheater')).length === 0 ? ok('shown once per page load (in memory only)') : fail('overlay re-opened after dismissal');
+  // the "Dismiss" button path
+  const page2 = await ctx.newPage();
+  await page2.goto(BASE + '?cheater=1'); await page2.waitForSelector('#cheater');
+  await page2.click('#cheater-close');
+  (await page2.$$('#cheater')).length === 0 ? ok('button dismisses') : fail('button did not dismiss');
+  await page2.close();
+  const cookies = await ctx.cookies();
+  const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);
+  cookies.length || stored ? fail('overlay stored something') : ok('overlay stores nothing');
+  const foreign = reqs.filter((u) => !u.startsWith(new URL(BASE).origin) && !u.startsWith('data:') && !u.startsWith('blob:'));
+  foreign.length ? fail(`foreign requests: ${foreign}`) : ok('overlay makes no outside requests');
+  logs.length ? fail(`console:\n    ${logs.join('\n    ')}`) : ok('clean console');
+  await ctx.close();
+}
+
+console.log('\ndetection simulated: docked-DevTools window sizes (no ?cheater)');
+{
+  const ctx = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const page = await ctx.newPage();
+  await page.goto(BASE, { waitUntil: 'load' });
+  await page.waitForTimeout(1500);
+  (await page.$$('#cheater')).length ? fail('overlay present before any signal') : ok('quiet before the signal');
+  // What docking DevTools does to the numbers: the browser window keeps its size, the page area loses 420 px of width.
+  await page.evaluate(() => {
+    const outer = innerWidth;
+    Object.defineProperty(window, 'outerWidth', { configurable: true, get: () => outer });
+    Object.defineProperty(window, 'innerWidth', { configurable: true, get: () => outer - 420 });
+    window.dispatchEvent(new Event('resize'));
+  });
+  await page.waitForSelector('#cheater', { timeout: 5000 }).catch(() => fail('simulated docked DevTools did not open the overlay'));
+  const line = await page.textContent('#cheater-signal').catch(() => '');
+  /Signal: window size delta 4\d\d px|Signal: .*viewport shrank/.test(line) ? ok(`real detection path, signal line: “${line.trim()}”`) : fail(`signal line: ${line}`);
+  const rep = await page.evaluate(() => window.kaaroTaken.report().devtools);
+  rep.opened && rep.fired.includes('window-delta') ? ok(`report().devtools: opened, fired ${rep.fired.join(' + ')}, score ${rep.score}`) : fail(`devtools report: ${JSON.stringify(rep.fired)}`);
+  await ctx.close();
+}
+
 await browser.close();
 console.log(failed ? `\n${failed} failure(s)` : '\nall checks passed');
 process.exit(failed ? 1 : 0);
