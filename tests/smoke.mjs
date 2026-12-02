@@ -190,31 +190,56 @@ for (const motion of ['no-preference', 'reduce']) {
   attrs.motion === (calm ? 'calm' : 'fly') ? ok(`data-motion=${attrs.motion}`) : fail(`data-motion=${attrs.motion}`);
   const signal = await page.textContent('#cheater-signal');
   /^Signal: /.test(signal) ? ok(`signal line: “${signal.trim()}”`) : fail(`signal line: ${signal}`);
-  const anim = await page.evaluate(() => ({
-    flyer: getComputedStyle(document.querySelector('.cheater__flyer')).animationName,
-    card: getComputedStyle(document.querySelector('.cheater__card')).animationName,
-    wing: getComputedStyle(document.querySelector('.cu-wing')).animationName,
-    infinite: document.getAnimations().filter((a) => a.effect?.target?.closest?.('.cheater') && a.effect.getComputedTiming().iterations === Infinity).length,
-  }));
-  if (calm) (anim.flyer === 'none' && anim.card === 'none' && anim.wing === 'none' && anim.infinite === 0) ? ok('reduced motion: nothing flies, flaps or loops (just the fade)') : fail(`reduced motion still animates: ${JSON.stringify(anim)}`);
-  else (anim.flyer.includes('fly') && anim.wing.includes('flap')) ? ok('motion allowed: unicorn fly-in + wing flap animations are on') : fail(`fly animations missing: ${JSON.stringify(anim)}`);
+  const anim = await page.evaluate(() => {
+    const names = [...document.getAnimations()]
+      .filter((a) => a.effect?.target?.closest?.('.cheater, .cheater__flyer') || a.effect?.target?.classList?.contains?.('cheater'))
+      .map((a) => a.animationName)
+      .filter(Boolean);
+    const moving = names.filter((n) => /fly|flap|bob|sweep|trail|card(?!-fade)|gleam/i.test(n) && !/fade|veil/i.test(n));
+    return {
+      flyer: getComputedStyle(document.querySelector('.cheater__flyer')).animationName,
+      card: getComputedStyle(document.querySelector('.cheater__card')).animationName,
+      wing: getComputedStyle(document.querySelector('.cu-wing')).animationName,
+      sweep: getComputedStyle(document.querySelector('.cheater__sweep-bar')).animationName,
+      names,
+      moving,
+      infinite: document.getAnimations().filter((a) => a.effect?.target?.closest?.('.cheater') && a.effect.getComputedTiming().iterations === Infinity).length,
+    };
+  });
+  if (calm) {
+    const fades = /fade|veil/.test(`${anim.flyer} ${anim.card}`);
+    const noMove = anim.moving.length === 0 && !/fly|flap|bob|sweep|trail/.test(`${anim.flyer} ${anim.card} ${anim.wing} ${anim.sweep}`);
+    (fades && noMove && anim.infinite === 0) ? ok('reduced smooth motion: slow fades only, no flight, flap, sweep or loops') : fail(`reduced motion still moves: ${JSON.stringify(anim)}`);
+  } else {
+    (anim.flyer.includes('fly') && anim.wing.includes('flap') && anim.sweep.includes('sweep')) ? ok('motion allowed: veil, sweep, unicorn fly-in and wing flap are on') : fail(`fly animations missing: ${JSON.stringify(anim)}`);
+  }
   (await page.evaluate(() => document.activeElement?.id)) === 'cheater-close' ? ok('focus moves into the dialog') : fail('focus did not move into the dialog');
   (await page.evaluate(() => document.querySelector('main').inert)) ? ok('page behind is inert') : fail('page behind is not inert');
   let escaped = 0;
   for (let i = 0; i < 9; i++) { await page.keyboard.press('Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement)))) escaped++; }
   for (let i = 0; i < 3; i++) { await page.keyboard.press('Shift+Tab'); if (!(await page.evaluate(() => document.getElementById('cheater').contains(document.activeElement)))) escaped++; }
   escaped ? fail(`focus escaped the dialog ${escaped}×`) : ok('focus is trapped (Tab and Shift+Tab)');
+  if (!calm) {
+    await page.emulateMedia({ reducedMotion: 'reduce' });
+    const switched = await page.waitForFunction(() => document.getElementById('cheater')?.dataset.motion === 'calm', { timeout: 2000 }).then(() => true).catch(() => false);
+    switched ? ok('live prefers-reduced-motion change sets data-motion=calm') : fail('live reduced-motion change was not honoured');
+    await page.waitForTimeout(280);
+    const after = await page.evaluate(() => getComputedStyle(document.querySelector('.cheater__flyer')).animationName);
+    /fly/.test(after) ? fail(`flyer still flying after live calm: ${after}`) : ok(`after live calm, flyer animation is “${after}”`);
+  }
   await page.click('#cheater summary');
   /Window size delta|Forced/.test(await page.textContent('.cheater__why')) ? ok('“How we know” lists the signals with measurements') : fail('How we know is empty');
   await page.keyboard.press('Escape');
-  (await page.$$('#cheater')).length === 0 && !(await page.evaluate(() => document.querySelector('main').inert)) ? ok('Esc dismisses and un-inerts the page') : fail('Esc did not dismiss');
+  const gone = await page.waitForFunction(() => !document.getElementById('cheater'), { timeout: 2000 }).then(() => true).catch(() => false);
+  gone && !(await page.evaluate(() => document.querySelector('main').inert)) ? ok('Esc dismisses (after the leave fade) and un-inerts the page') : fail('Esc did not dismiss');
   await page.evaluate(() => window.kaaroTaken.devtools.simulate('forced')); await page.waitForTimeout(400);
   (await page.$$('#cheater')).length === 0 ? ok('shown once per page load (in memory only)') : fail('overlay re-opened after dismissal');
   // the "Dismiss" button path
   const page2 = await ctx.newPage();
   await page2.goto(BASE + '?cheater=1'); await page2.waitForSelector('#cheater');
   await page2.click('#cheater-close');
-  (await page2.$$('#cheater')).length === 0 ? ok('button dismisses') : fail('button did not dismiss');
+  const gone2 = await page2.waitForFunction(() => !document.getElementById('cheater'), { timeout: 2000 }).then(() => true).catch(() => false);
+  gone2 ? ok('button dismisses (after the leave fade)') : fail('button did not dismiss');
   await page2.close();
   const cookies = await ctx.cookies();
   const stored = await page.evaluate(() => localStorage.length + sessionStorage.length);

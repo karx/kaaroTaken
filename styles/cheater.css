@@ -1,10 +1,72 @@
-/* The "Cheater" overlay. Hard edges, tokens only, no shadows. Motion is transform/opacity only,
-   and every animation has an instant, final-state fallback under prefers-reduced-motion. */
+/* The "Cheater" overlay. Hard edges, tokens only, no shadows.
+   Motion is compositor-friendly: transform and opacity (filter is not used here).
+   Durations and easings live on :root in styles/tokens.css (--k-cheater-*, --k-ease-*).
+   Full timeline: docs/SPIKE-devtools.md § Motion.
+   JS only toggles classes / data attributes; it never tweens. */
+
+/* ── Page recede (full-motion only). Scale + opacity, no filter. ── */
 .has-cheater { overflow: hidden; }
-.cheater { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; padding: var(--k-s6); overflow: hidden auto; background: rgba(0, 0, 0, 0.96); color: var(--k-body); animation: cheater-in 320ms var(--k-ease) both; }
-.cheater__scan { position: absolute; inset: 0; pointer-events: none; background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 4px); }
+.has-cheater:not(.has-cheater-calm):not(.has-cheater-leaving) body > :not(.cheater):not(script):not(.k-sprite) {
+  transform: scale(0.975);
+  transform-origin: 50% 28%;
+  opacity: 0.4;
+  transition: transform var(--k-cheater-recede) var(--k-ease-out), opacity var(--k-cheater-recede) var(--k-ease-out);
+}
+.has-cheater-leaving body > :not(.cheater):not(script):not(.k-sprite) {
+  transform: none;
+  opacity: 1;
+  transition: transform var(--k-cheater-leave) var(--k-ease-out), opacity var(--k-cheater-leave) var(--k-ease-out);
+}
+.has-cheater-calm body > :not(.cheater):not(script):not(.k-sprite) {
+  transform: none;
+  opacity: 1;
+  transition: none;
+}
+.cheater-animating body > :not(.cheater):not(script):not(.k-sprite),
+.cheater-animating .cheater__veil,
+.cheater-animating .cheater__sweep-bar,
+.cheater-animating .cheater__flyer,
+.cheater-animating .cheater__card {
+  will-change: transform, opacity;
+}
+
+/* ── Overlay shell. The veil carries the dim; the shell itself is transparent. ── */
+.cheater {
+  position: fixed; inset: 0; z-index: 1000;
+  display: grid; place-items: center;
+  padding: var(--k-s6);
+  overflow: hidden auto;
+  color: var(--k-body);
+  background: transparent;
+}
+.cheater__veil {
+  position: absolute; inset: 0; pointer-events: none;
+  background: #000;
+  animation: cheater-veil var(--k-cheater-veil) var(--k-ease) both;
+}
+.cheater__sweep { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.cheater__sweep-bar {
+  position: absolute; top: 0; bottom: 0; left: 0; width: 46vw;
+  background: linear-gradient(90deg, transparent 0%, rgba(255, 85, 85, 0.16) 42%, rgba(0, 0, 0, 0.55) 70%, transparent 100%);
+  animation: cheater-sweep var(--k-cheater-sweep) var(--k-ease-in-out) 80ms both;
+}
+.cheater__scan {
+  position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(to bottom, rgba(255, 255, 255, 0.03) 0 1px, transparent 1px 4px);
+  animation: cheater-fade var(--k-cheater-veil) var(--k-ease) both;
+}
 .cheater__stage { position: relative; width: min(680px, 100%); }
-.cheater__card { position: relative; z-index: 1; display: grid; gap: var(--k-s4); padding: var(--k-s8) var(--k-s8) var(--k-s6); background: var(--k-panel); border: 1px solid var(--k-border-strong); border-top: 3px solid var(--k-err); animation: cheater-card 520ms var(--k-ease) 1.5s both; }
+
+/* ── Card and typographic resolve (opacity + a whisper of scale). ── */
+.cheater__card {
+  position: relative; z-index: 1;
+  display: grid; gap: var(--k-s4);
+  padding: var(--k-s8) var(--k-s8) var(--k-s6);
+  background: var(--k-panel);
+  border: 1px solid var(--k-border-strong);
+  border-top: 3px solid var(--k-err);
+  animation: cheater-card var(--k-cheater-card) var(--k-ease-out) var(--k-cheater-card-delay) both;
+}
 .cheater__title { font: 800 clamp(56px, 12vw, 120px)/0.9 var(--k-sans); letter-spacing: -0.04em; color: var(--k-err); text-transform: none; }
 .cheater__lede { font-size: var(--k-fs-lg); max-width: 52ch; color: var(--k-body); }
 .cheater__signal { font-size: var(--k-fs-xs); letter-spacing: 0.04em; color: var(--k-dim-text); overflow-wrap: anywhere; }
@@ -18,9 +80,30 @@
 .cheater__actions { display: flex; flex-wrap: wrap; align-items: center; gap: var(--k-s2); }
 .cheater__status { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-geo); }
 
-/* The flyer: arrives from far left, arcs in, settles top-right of the card. */
-.cheater__flyer { position: absolute; z-index: 2; right: -28px; top: -118px; width: 260px; height: 170px; pointer-events: none; animation: cheater-fly 1.9s cubic-bezier(0.2, 0.75, 0.25, 1) 0.15s both; }
-.cheater__unicorn { position: absolute; inset: 0; animation: cheater-bob 2.6s ease-in-out 2.1s infinite alternate; }
+.cheater__card > .k-eyebrow,
+.cheater__title,
+.cheater__lede,
+.cheater__signal,
+.cheater__why,
+.cheater__actions {
+  animation: cheater-fade var(--k-cheater-resolve) var(--k-ease) both;
+}
+.cheater__card > .k-eyebrow { animation-delay: calc(var(--k-cheater-card-delay) + 80ms); }
+.cheater__title { animation-delay: calc(var(--k-cheater-card-delay) + 180ms); }
+.cheater__lede { animation-delay: calc(var(--k-cheater-card-delay) + 300ms); }
+.cheater__signal { animation-delay: calc(var(--k-cheater-card-delay) + 420ms); }
+.cheater__why { animation-delay: calc(var(--k-cheater-card-delay) + 500ms); }
+.cheater__actions { animation-delay: calc(var(--k-cheater-card-delay) + 580ms); }
+
+/* ── Unicorn: curved glide, landing at top-right of the card. ── */
+.cheater__flyer {
+  position: absolute; z-index: 2;
+  right: -28px; top: -118px;
+  width: 260px; height: 170px;
+  pointer-events: none;
+  animation: cheater-fly var(--k-cheater-fly) var(--k-ease-fly) var(--k-cheater-fly-delay) both;
+}
+.cheater__unicorn { position: absolute; inset: 0; }
 .cu { width: 100%; height: 100%; overflow: visible; }
 .cu-f { stroke: var(--k-bg); stroke-width: 1.5; stroke-linejoin: round; }
 .cu-body { fill: var(--k-body); }
@@ -33,56 +116,171 @@
 .cu-s { fill: none; stroke-width: 5; stroke-linecap: butt; }
 .cu-h0, .cu-h0.cu-s { stroke: #ff8a3d; } .cu-h1, .cu-h1.cu-s { stroke: #d9b100; } .cu-h2, .cu-h2.cu-s { stroke: #5fd18b; }
 .cu-h3, .cu-h3.cu-s { stroke: #38c6c6; } .cu-h4, .cu-h4.cu-s { stroke: #6aa8ff; } .cu-h5, .cu-h5.cu-s { stroke: #9b8cff; } .cu-h6, .cu-h6.cu-s { stroke: #d77bff; }
-.cu-wing { transform-box: fill-box; transform-origin: 85% 85%; animation: cheater-flap 0.16s ease-in-out 0.15s 13 alternate; }
-.cu-wing--back { animation-delay: 0.23s; }
-.cu-tail { animation: cheater-tail 0.3s ease-in-out 0.15s 7 alternate; transform-box: fill-box; transform-origin: 100% 0; }
+.cu-wing { transform-box: fill-box; transform-origin: 85% 85%; animation: cheater-flap 0.18s ease-in-out var(--k-cheater-fly-delay) 11 alternate both; }
+.cu-wing--back { animation-delay: calc(var(--k-cheater-fly-delay) + 80ms); }
+.cu-tail { transform-box: fill-box; transform-origin: 100% 0; animation: cheater-tail 0.32s ease-in-out var(--k-cheater-fly-delay) 6 alternate both; }
 
-/* Hard-edged rainbow trail that stretches out behind the flyer and fades. */
-.cheater__trail { position: absolute; right: 70%; top: 52px; width: 70vw; display: grid; transform-origin: right center; animation: cheater-trail 1.9s ease-out 0.15s both; }
-.cheater__band { display: block; height: 5px; background: var(--c); }
+/* Soft trail: stretches behind the flyer and shimmers out. Finite, no loop. */
+.cheater__trail {
+  position: absolute; right: 70%; top: 52px; width: 70vw;
+  display: grid; transform-origin: right center;
+  animation: cheater-trail var(--k-cheater-trail) var(--k-ease) var(--k-cheater-fly-delay) both;
+}
+.cheater__band { display: block; height: 4px; background: var(--c); }
 .cu-h0.cheater__band { --c: #ff8a3d; } .cu-h1.cheater__band { --c: #d9b100; } .cu-h2.cheater__band { --c: #5fd18b; } .cu-h3.cheater__band { --c: #38c6c6; }
 .cu-h4.cheater__band { --c: #6aa8ff; } .cu-h5.cheater__band { --c: #9b8cff; } .cu-h6.cheater__band { --c: #d77bff; }
 
-/* Square sparkles, because even a cheater's catch deserves some ceremony. */
-.cheater__spark { position: absolute; width: 8px; height: 8px; background: var(--k-data); opacity: 0; animation: cheater-spark 1.2s steps(2, end) infinite; }
-.cheater__spark--1 { left: 12%; top: 22%; animation-delay: 1.2s; } .cheater__spark--2 { left: 78%; top: 14%; animation-delay: 1.5s; background: var(--k-select); }
-.cheater__spark--3 { left: 88%; top: 62%; animation-delay: 1.8s; } .cheater__spark--4 { left: 8%; top: 70%; animation-delay: 2s; background: var(--k-label); }
-.cheater__spark--5 { left: 64%; top: 86%; animation-delay: 1.4s; background: var(--k-err); } .cheater__spark--6 { left: 30%; top: 10%; animation-delay: 2.2s; background: var(--k-geo); }
+/* Landing gleam: two soft opacity pulses, then still. */
+.cheater__spark { position: absolute; width: 8px; height: 8px; background: var(--k-data); opacity: 0; animation: cheater-gleam 1.4s var(--k-ease-in-out) 2 both; }
+.cheater__spark--1 { left: 12%; top: 22%; animation-delay: 2.05s; }
+.cheater__spark--2 { left: 78%; top: 14%; animation-delay: 2.2s; background: var(--k-select); }
+.cheater__spark--3 { left: 88%; top: 62%; animation-delay: 2.35s; }
+.cheater__spark--4 { left: 8%; top: 70%; animation-delay: 2.15s; background: var(--k-label); }
+.cheater__spark--5 { left: 64%; top: 86%; animation-delay: 2.4s; background: var(--k-err); }
+.cheater__spark--6 { left: 30%; top: 10%; animation-delay: 2.28s; background: var(--k-geo); }
 
-@keyframes cheater-in { from { opacity: 0; } to { opacity: 1; } }
-@keyframes cheater-card { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes cheater-fly {
-  0%   { transform: translate(-95vw, 55vh) rotate(-20deg) scale(0.45); opacity: 0; }
-  12%  { opacity: 1; }
-  55%  { transform: translate(-6vw, -14vh) rotate(-6deg) scale(0.95); }
-  78%  { transform: translate(2vw, 3vh) rotate(3deg) scale(1.04); }
-  100% { transform: none; opacity: 1; }
+/* ── Keyframes (transform / opacity only) ── */
+@keyframes cheater-veil { from { opacity: 0; } to { opacity: 0.92; } }
+@keyframes cheater-veil-out { from { opacity: 0.92; } to { opacity: 0; } }
+@keyframes cheater-fade { from { opacity: 0; } to { opacity: 1; } }
+@keyframes cheater-fade-out { from { opacity: 1; } to { opacity: 0; } }
+@keyframes cheater-sweep {
+  0%   { transform: translate3d(-50vw, 0, 0); opacity: 0; }
+  18%  { opacity: 1; }
+  100% { transform: translate3d(130vw, 0, 0); opacity: 0; }
 }
-@keyframes cheater-trail { 0% { transform: scaleX(0); opacity: 1; } 60% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
-@keyframes cheater-flap { from { transform: rotate(10deg); } to { transform: rotate(-26deg); } }
+@keyframes cheater-card {
+  from { opacity: 0; transform: scale(0.98); }
+  to   { opacity: 1; transform: none; }
+}
+@keyframes cheater-card-out {
+  from { opacity: 1; transform: none; }
+  to   { opacity: 0; transform: scale(0.98); }
+}
+@keyframes cheater-fly {
+  0%   { transform: translate3d(-92vw, 42vh, 0) rotate(-18deg) scale(0.48); opacity: 0; }
+  10%  { opacity: 1; }
+  28%  { transform: translate3d(-58vw, 6vh, 0) rotate(-12deg) scale(0.7); }
+  48%  { transform: translate3d(-28vw, -18vh, 0) rotate(-4deg) scale(0.9); }
+  68%  { transform: translate3d(-6vw, -8vh, 0) rotate(2deg) scale(1.02); }
+  84%  { transform: translate3d(2vw, 2vh, 0) rotate(3deg) scale(1.03); }
+  100% { transform: translate3d(0, 0, 0) rotate(0deg) scale(1); opacity: 1; }
+}
+@keyframes cheater-fly-out {
+  from { transform: translate3d(0, 0, 0) scale(1); opacity: 1; }
+  to   { transform: translate3d(6vw, -8vh, 0) scale(0.92); opacity: 0; }
+}
+@keyframes cheater-trail {
+  0%   { transform: scaleX(0.15); opacity: 0; }
+  18%  { transform: scaleX(0.7); opacity: 0.85; }
+  55%  { transform: scaleX(1); opacity: 0.7; }
+  100% { transform: scaleX(1); opacity: 0; }
+}
+@keyframes cheater-flap { from { transform: rotate(8deg); } to { transform: rotate(-24deg); } }
 @keyframes cheater-tail { from { transform: rotate(-5deg); } to { transform: rotate(6deg); } }
-@keyframes cheater-bob { from { transform: translateY(0); } to { transform: translateY(-8px); } }
-@keyframes cheater-spark { 0% { opacity: 0; transform: scale(0.4); } 50% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.4); } }
+@keyframes cheater-gleam { 0% { opacity: 0; transform: scale(0.5); } 40% { opacity: 1; transform: scale(1); } 100% { opacity: 0; transform: scale(0.5); } }
+
+/* ── Leave (reverse). JS waits for this before removing the node. ── */
+.cheater[data-leaving] .cheater__veil { animation: cheater-veil-out var(--k-cheater-leave) var(--k-ease-in) both; }
+.cheater[data-leaving] .cheater__scan { animation: cheater-fade-out var(--k-cheater-leave) var(--k-ease-in) both; }
+.cheater[data-leaving] .cheater__sweep-bar { animation: cheater-fade-out 200ms var(--k-ease-in) both; }
+.cheater[data-leaving] .cheater__flyer { animation: cheater-fly-out var(--k-cheater-leave) var(--k-ease-in) both; }
+.cheater[data-leaving] .cheater__card { animation: cheater-card-out 400ms var(--k-ease-in) both; }
+.cheater[data-leaving] .cheater__card > .k-eyebrow,
+.cheater[data-leaving] .cheater__title,
+.cheater[data-leaving] .cheater__lede,
+.cheater[data-leaving] .cheater__signal,
+.cheater[data-leaving] .cheater__why,
+.cheater[data-leaving] .cheater__actions,
+.cheater[data-leaving] .cheater__trail,
+.cheater[data-leaving] .cheater__spark,
+.cheater[data-leaving] .cu-wing,
+.cheater[data-leaving] .cu-tail { animation: none; }
+.cheater[data-leaving] .cheater__spark { opacity: 0; }
+
+/* Mid-flight switch to reduced motion: fade the flyer out, then park it. */
+.cheater[data-retune] .cheater__flyer { animation: cheater-fade-out 200ms linear both !important; }
 
 @media (max-width: 640px) {
   .cheater { align-items: start; padding-top: 110px; }
   .cheater__card { padding: var(--k-s5) var(--k-s4); }
   .cheater__flyer { width: 190px; height: 124px; right: -8px; top: -96px; }
   .cheater__trail { top: 38px; }
+  .cheater__sweep-bar { width: 70vw; }
 }
 
-/* Reduced motion: no flying, no flapping, no trail growth, no sparkles. The unicorn is simply
-   there; the overlay fades in once, quietly. (data-motion="calm" is set from JS for the same case.) */
-@media (prefers-reduced-motion: reduce) {
-  .cheater, .cheater[data-motion] { animation: cheater-in 300ms linear both; }
-  .cheater__flyer, .cheater__unicorn, .cheater__trail, .cheater__card, .cu-wing, .cu-tail { animation: none !important; }
-  .cheater__flyer { transform: none; opacity: 1; }
-  .cheater__trail { opacity: 0.35; transform: none; width: 30vw; }
-  .cheater__card { opacity: 1; transform: none; }
-  .cheater__spark { display: none; }
-  .cu-wing { transform: rotate(-8deg); }
+/* ── Reduced smooth motion: slow crossfades and tint only.
+      No translation, scale, parallax, flying, flapping or gleams.
+      The unicorn fades in at its resting place. Honoured via the media
+      query and, for live changes, [data-motion="calm"]. ── */
+.cheater[data-motion="calm"] .cheater__veil { animation: cheater-veil var(--k-cheater-calm-in) ease both; }
+.cheater[data-motion="calm"] .cheater__scan { animation: cheater-fade var(--k-cheater-calm-in) ease both; }
+.cheater[data-motion="calm"] .cheater__sweep-bar { animation: none; opacity: 0; }
+.cheater[data-motion="calm"] .cheater__flyer {
+  animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both;
+  transform: none;
 }
-.cheater[data-motion="calm"] .cheater__flyer, .cheater[data-motion="calm"] .cheater__unicorn, .cheater[data-motion="calm"] .cheater__trail, .cheater[data-motion="calm"] .cheater__card, .cheater[data-motion="calm"] .cu-wing, .cheater[data-motion="calm"] .cu-tail { animation: none !important; }
-.cheater[data-motion="calm"] .cheater__spark { display: none; }
-.cheater[data-motion="calm"] .cheater__trail { opacity: 0.35; transform: none; width: 30vw; }
+.cheater[data-motion="calm"] .cheater__unicorn { animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both; }
+.cheater[data-motion="calm"] .cheater__trail {
+  animation: cheater-fade var(--k-cheater-calm-in) ease 280ms both;
+  transform: none;
+  width: 28vw;
+  opacity: 0.28;
+}
+.cheater[data-motion="calm"] .cheater__card { animation: cheater-fade var(--k-cheater-calm-in) ease 240ms both; transform: none; }
+.cheater[data-motion="calm"] .cheater__card > .k-eyebrow { animation: cheater-fade 800ms ease 320ms both; }
+.cheater[data-motion="calm"] .cheater__title { animation: cheater-fade 800ms ease 400ms both; }
+.cheater[data-motion="calm"] .cheater__lede { animation: cheater-fade 800ms ease 500ms both; }
+.cheater[data-motion="calm"] .cheater__signal { animation: cheater-fade 800ms ease 600ms both; }
+.cheater[data-motion="calm"] .cheater__why { animation: cheater-fade 800ms ease 680ms both; }
+.cheater[data-motion="calm"] .cheater__actions { animation: cheater-fade 800ms ease 760ms both; }
+.cheater[data-motion="calm"] .cu-wing,
+.cheater[data-motion="calm"] .cu-tail { animation: none; }
 .cheater[data-motion="calm"] .cu-wing { transform: rotate(-8deg); }
+.cheater[data-motion="calm"] .cheater__spark { animation: none; opacity: 0; }
+
+.cheater[data-motion="calm"][data-leaving] .cheater__veil { animation: cheater-veil-out var(--k-cheater-calm-leave) ease both; }
+.cheater[data-motion="calm"][data-leaving] .cheater__scan,
+.cheater[data-motion="calm"][data-leaving] .cheater__flyer,
+.cheater[data-motion="calm"][data-leaving] .cheater__unicorn,
+.cheater[data-motion="calm"][data-leaving] .cheater__trail,
+.cheater[data-motion="calm"][data-leaving] .cheater__card { animation: cheater-fade-out var(--k-cheater-calm-leave) ease both; transform: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .cheater:not([data-motion="fly"]) .cheater__veil { animation: cheater-veil var(--k-cheater-calm-in) ease both; }
+  .cheater:not([data-motion="fly"]) .cheater__scan { animation: cheater-fade var(--k-cheater-calm-in) ease both; }
+  .cheater:not([data-motion="fly"]) .cheater__sweep-bar { animation: none; opacity: 0; }
+  .cheater:not([data-motion="fly"]) .cheater__flyer {
+    animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both;
+    transform: none;
+  }
+  .cheater:not([data-motion="fly"]) .cheater__unicorn { animation: cheater-fade var(--k-cheater-calm-in) ease 180ms both; }
+  .cheater:not([data-motion="fly"]) .cheater__trail {
+    animation: cheater-fade var(--k-cheater-calm-in) ease 280ms both;
+    transform: none;
+    width: 28vw;
+    opacity: 0.28;
+  }
+  .cheater:not([data-motion="fly"]) .cheater__card { animation: cheater-fade var(--k-cheater-calm-in) ease 240ms both; transform: none; }
+  .cheater:not([data-motion="fly"]) .cheater__card > .k-eyebrow { animation: cheater-fade 800ms ease 320ms both; }
+  .cheater:not([data-motion="fly"]) .cheater__title { animation: cheater-fade 800ms ease 400ms both; }
+  .cheater:not([data-motion="fly"]) .cheater__lede { animation: cheater-fade 800ms ease 500ms both; }
+  .cheater:not([data-motion="fly"]) .cheater__signal { animation: cheater-fade 800ms ease 600ms both; }
+  .cheater:not([data-motion="fly"]) .cheater__why { animation: cheater-fade 800ms ease 680ms both; }
+  .cheater:not([data-motion="fly"]) .cheater__actions { animation: cheater-fade 800ms ease 760ms both; }
+  .cheater:not([data-motion="fly"]) .cu-wing,
+  .cheater:not([data-motion="fly"]) .cu-tail { animation: none; }
+  .cheater:not([data-motion="fly"]) .cu-wing { transform: rotate(-8deg); }
+  .cheater:not([data-motion="fly"]) .cheater__spark { animation: none; opacity: 0; }
+  .cheater:not([data-motion="fly"])[data-leaving] .cheater__veil { animation: cheater-veil-out var(--k-cheater-calm-leave) ease both; }
+  .cheater:not([data-motion="fly"])[data-leaving] .cheater__scan,
+  .cheater:not([data-motion="fly"])[data-leaving] .cheater__flyer,
+  .cheater:not([data-motion="fly"])[data-leaving] .cheater__unicorn,
+  .cheater:not([data-motion="fly"])[data-leaving] .cheater__trail,
+  .cheater:not([data-motion="fly"])[data-leaving] .cheater__card { animation: cheater-fade-out var(--k-cheater-calm-leave) ease both; transform: none; }
+  html.has-cheater:not(.has-cheater-leaving) body > :not(.cheater):not(script):not(.k-sprite) {
+    transform: none;
+    opacity: 1;
+    transition: none;
+  }
+}

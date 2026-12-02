@@ -1,6 +1,6 @@
 # Spike: "Cheater", detecting that DevTools was opened
 
-Status: **spike, nothing here is a product promise.** Re-land of #5 onto `main` (PR #5 was merged into the already-merged `feat/share-card-png`, so these commits never reached `main` or `feat/v1`). Branch `feat/devtools-cheater-main`.
+Status: **spike, nothing here is a product promise.** The detector landed on `main` via PR #7 (re-land of #5). Motion polish lives on `feat/cheater-motion`.
 Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS.md rules 1 and 2 hold).
 
 ## What was built
@@ -8,12 +8,72 @@ Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS
 | Piece | Where |
 | --- | --- |
 | Six heuristics + noisy-OR combiner (`createDetector`) | `src/devtools/detect.js`, `src/devtools/debugger-worker.js` |
-| Full-page "Cheater" overlay, unicorn fly-in (CSS only, inline SVG) | `src/ui/cheater.js`, `styles/cheater.css` |
+| Full-page "Cheater" overlay, CSS-only motion (fly + reduced smooth motion) | `src/ui/cheater.js`, `styles/cheater.css`, tokens in `styles/tokens.css` |
 | `[kaaroTaken]` structured logger, ring buffer, `?debug=1` | `src/lib/log.js` |
 | Copyable JSON report, `window.kaaroTaken.report()` | `src/lib/diagnostics.js`, `src/main.js` |
 | Unit tests (22) · smoke (overlay both motion modes, simulated detection) · axe with the overlay open | `tests/devtools.test.mjs`, `tests/smoke.mjs` |
 
-The overlay: dark editorial, "We noticed you looking back." A unicorn flies in over ~1.9 s with a rainbow band behind it, then the card settles; the unicorn keeps bobbing and a few pixels sparkle. Under `prefers-reduced-motion: reduce` **nothing moves**: no flight, no flapping, no bobbing, no sparkles, just a 300 ms fade to the finished state (a JS fallback sets `data-motion="calm"` for the same case). It is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage.
+The overlay: dark editorial, "We noticed you looking back." The whole viewport takes part. In full motion the dossier recedes, a veil dims the page, a red-black band sweeps the screen, and a unicorn glides in on a curved path with a soft trail; the card and its type then resolve in. Dismiss reverses the sequence. Under `prefers-reduced-motion: reduce` the same scene appears as a **reduced smooth motion** path: slow crossfades and tint only — no flight, scale, parallax or loops — and the preference is honoured live if it changes while the overlay is open (`data-motion="calm"`). It is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses after a leave fade). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage.
+
+## Motion
+
+All motion is CSS (`styles/cheater.css`). JS only toggles `data-motion`, `data-leaving`, `data-settled`, `data-retune`, and the `has-cheater*` / `cheater-animating` classes on `<html>`. Properties animated are **transform and opacity only** (no layout, no `filter`, no `background-position`). `will-change: transform, opacity` is applied for the enter (~2.3 s) and the leave, then removed. Durations and easings are custom properties on `:root` in `styles/tokens.css`:
+
+| Token | Value | Role |
+| --- | --- | --- |
+| `--k-ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | general decelerate (existing) |
+| `--k-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | recede / card settle |
+| `--k-ease-in` | `cubic-bezier(0.55, 0.05, 1, 0.45)` | leave |
+| `--k-ease-in-out` | `cubic-bezier(0.45, 0.05, 0.2, 1)` | sweep |
+| `--k-ease-fly` | `cubic-bezier(0.22, 0.82, 0.16, 1)` | unicorn path |
+| `--k-cheater-recede` | `640ms` | page scale + fade |
+| `--k-cheater-veil` | `700ms` | backdrop dim |
+| `--k-cheater-sweep` | `1100ms` | full-bleed band |
+| `--k-cheater-fly` / `--k-cheater-fly-delay` | `2000ms` / `120ms` | unicorn glide |
+| `--k-cheater-trail` | `2000ms` | soft trail |
+| `--k-cheater-card` / `--k-cheater-card-delay` | `620ms` / `1320ms` | card appear |
+| `--k-cheater-resolve` | `480ms` | type stagger |
+| `--k-cheater-leave` | `520ms` | full-motion exit |
+| `--k-cheater-calm-in` / `--k-cheater-calm-leave` | `900ms` / `640ms` | reduced smooth motion |
+
+t = 0 is the moment the overlay node is appended.
+
+### Full motion (`data-motion="fly"`)
+
+| Phase | Start | Duration | Property | Easing |
+| --- | ---: | ---: | --- | --- |
+| Page recedes (dossier scales to 0.975, opacity 0.4) | 0 | 640ms | `transform`, `opacity` | `--k-ease-out` |
+| Veil dims | 0 | 700ms | `opacity` | `--k-ease` |
+| Scan lines fade in | 0 | 700ms | `opacity` | `--k-ease` |
+| Full-bleed sweep | 80ms | 1100ms | `transform` (`translate3d`), `opacity` | `--k-ease-in-out` |
+| Unicorn glide (curved keyframed path) | 120ms | 2000ms | `transform`, `opacity` | `--k-ease-fly` |
+| Trail stretches and shimmers out | 120ms | 2000ms | `transform` (`scaleX`), `opacity` | `--k-ease` |
+| Wing flap / tail (finite, during the flight only) | 120ms | ~2s | `transform` (`rotate`) | `ease-in-out` |
+| Card settles | 1320ms | 620ms | `opacity`, `transform` (`scale(0.98)` → none) | `--k-ease-out` |
+| Type resolves (eyebrow → title → lede → signal → why → actions) | 1400–1900ms | 480ms each | `opacity` | `--k-ease` |
+| Landing gleam (two pulses, then still; no loops) | 2050ms | 1400ms × 2 | `opacity`, `transform` (`scale`) | `--k-ease-in-out` |
+| Leave: flyer eases off, card + veil fade, page restores | 0 (of leave) | 520ms (card 400ms) | `transform`, `opacity` | `--k-ease-in` |
+
+There is no infinite bob or sparkle loop after landing.
+
+### Reduced smooth motion (`prefers-reduced-motion: reduce` or `data-motion="calm"`)
+
+A designed gentle version, **not a hard cut**. The unicorn appears in place. The page does not recede.
+
+| Phase | Start | Duration | Property | Easing |
+| --- | ---: | ---: | ---: | --- |
+| Veil tint | 0 | 900ms | `opacity` | `ease` |
+| Scan fade | 0 | 900ms | `opacity` | `ease` |
+| Unicorn fades in at rest | 180ms | 900ms | `opacity` only | `ease` |
+| Card fades in | 240ms | 900ms | `opacity` only | `ease` |
+| Static trail remnant fades | 280ms | 900ms | `opacity` only | `ease` |
+| Type resolves (same order, slower) | 320–760ms | 800ms each | `opacity` only | `ease` |
+| Leave: veil, flyer and card crossfade out | 0 (of leave) | 640ms | `opacity` only | `ease` |
+
+No translation, scale, parallax, flying, flapping, sweeping or gleams. A live change of the media query while the overlay is open sets `data-motion`. If the unicorn is still mid-flight, it fades out for 200ms (`data-retune`) and then parks in place, so the path is not snapped.
+
+`styles/dossier.css` still snaps every *other* animation to its final state under `prefers-reduced-motion: reduce`. That rule is scoped to `body > :not(.cheater)` so these overlay fades are allowed to run.
+
 
 The subtle line under the title names the strongest signal and its confidence, e.g. `Signal: window size delta 420 px (width) · confidence medium · +1 more`. "How we know" lists every fired heuristic with its raw measurement.
 

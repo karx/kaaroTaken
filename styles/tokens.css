@@ -48,6 +48,23 @@
   /* ── motion ──────────────────────────────────────────────────────── */
   --k-fast: 150ms;
   --k-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --k-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --k-ease-in: cubic-bezier(0.55, 0.05, 1, 0.45);
+  --k-ease-in-out: cubic-bezier(0.45, 0.05, 0.2, 1);
+  --k-ease-fly: cubic-bezier(0.22, 0.82, 0.16, 1);
+  /* Cheater overlay timeline — see docs/SPIKE-devtools.md § Motion */
+  --k-cheater-recede: 640ms;
+  --k-cheater-veil: 700ms;
+  --k-cheater-sweep: 1100ms;
+  --k-cheater-fly: 2000ms;
+  --k-cheater-fly-delay: 120ms;
+  --k-cheater-trail: 2000ms;
+  --k-cheater-card: 620ms;
+  --k-cheater-card-delay: 1320ms;
+  --k-cheater-resolve: 480ms;
+  --k-cheater-leave: 520ms;
+  --k-cheater-calm-in: 900ms;
+  --k-cheater-calm-leave: 640ms;
 
   color-scheme: dark;
 }

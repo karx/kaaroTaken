@@ -1,18 +1,24 @@
 /**
  * The "Cheater" overlay: shown once per page load when something suggests the
  * visitor opened DevTools (src/devtools/detect.js), or when forced with
- * ?cheater=1 for testing. A unicorn flies in (CSS only); under
- * prefers-reduced-motion nothing moves and it is a plain fade.
+ * ?cheater=1 for testing. Motion is CSS only (styles/cheater.css); this file
+ * toggles classes and data attributes, and never tweens. Under
+ * prefers-reduced-motion the reveal is a designed slow fade (no flight,
+ * no scale, no parallax) and the preference is honoured live.
  *
  * Rules kept: text nodes only (h()/s()), no storage ("once" is an in-memory flag,
  * so a reload can show it again), nothing sent anywhere. Accessible: role=dialog,
  * aria-modal, the page behind is made inert, focus is trapped and restored,
- * Esc or the button dismisses it.
+ * Esc or the button dismisses it (the leave animation plays first).
  */
 import { h, s, reducedMotion } from '../lib/util.js';
 import { log } from '../lib/log.js';
 
 const HUES = ['#ff8a3d', '#d9b100', '#5fd18b', '#38c6c6', '#6aa8ff', '#9b8cff', '#d77bff']; // exhibit hues: data encoding only
+const MQ = '(prefers-reduced-motion: reduce)';
+const ENTER_MS = 2300; // last fly-mode resolve finishes ~1900+480ms; gleams start ~2.05s
+const LEAVE_FLY_MS = 560;
+const LEAVE_CALM_MS = 680;
 
 let shown = false;
 let open = null;
@@ -58,10 +64,21 @@ export function describeSignals(state) {
   return { line, fired };
 }
 
+function applyChrome(calm) {
+  const html = document.documentElement;
+  html.classList.add('has-cheater');
+  html.classList.toggle('has-cheater-calm', !!calm);
+}
+
+function clearChrome() {
+  const html = document.documentElement;
+  html.classList.remove('has-cheater', 'has-cheater-calm', 'has-cheater-leaving', 'cheater-animating');
+}
+
 export function showCheater({ state, getReport }) {
   if (shown) { log('cheater', 'already shown this page load, not showing again'); return false; }
   shown = true;
-  const calm = reducedMotion();
+  const mq = typeof matchMedia === 'function' ? matchMedia(MQ) : { matches: reducedMotion(), addEventListener() {}, removeEventListener() {} };
   const { line, fired } = describeSignals(state);
   const returnTo = document.activeElement;
 
@@ -77,8 +94,12 @@ export function showCheater({ state, getReport }) {
   const close = h('button', { class: 'k-btn k-btn--accent', type: 'button', id: 'cheater-close' }, 'Fine. Carry on.');
   const copy = h('button', { class: 'k-btn', type: 'button', id: 'cheater-copy' }, 'Copy diagnostics');
   const status = h('span', { class: 'cheater__status', role: 'status', 'aria-live': 'polite' });
+  const veil = h('div', { class: 'cheater__veil', 'aria-hidden': 'true' });
+  const sweep = h('div', { class: 'cheater__sweep', 'aria-hidden': 'true' }, h('div', { class: 'cheater__sweep-bar' }));
 
-  const root = h('div', { class: 'cheater', id: 'cheater', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cheater-title', 'aria-describedby': 'cheater-lede', dataset: { motion: calm ? 'calm' : 'fly' } },
+  const root = h('div', { class: 'cheater', id: 'cheater', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'cheater-title', 'aria-describedby': 'cheater-lede', dataset: { motion: mq.matches ? 'calm' : 'fly' } },
+    veil,
+    sweep,
     h('div', { class: 'cheater__scan', 'aria-hidden': 'true' }),
     [1, 2, 3, 4, 5, 6].map(sparkle),
     h('div', { class: 'cheater__stage' },
@@ -96,25 +117,73 @@ export function showCheater({ state, getReport }) {
   const behind = [...document.body.children].filter((el) => el !== root && !el.matches('script, svg.k-sprite, .k-sprite'));
   const hadInert = new Map(behind.map((el) => [el, el.inert]));
   for (const el of behind) el.inert = true;
-  document.documentElement.classList.add('has-cheater');
+  applyChrome(mq.matches);
+  document.documentElement.classList.add('cheater-animating');
   document.body.append(root);
   close.focus({ preventScroll: true });
 
+  const enterDone = setTimeout(() => {
+    root.dataset.settled = '1';
+    document.documentElement.classList.remove('cheater-animating');
+  }, ENTER_MS);
+
+  let retuneTimer = 0;
+  const setCalm = (calm, reason) => {
+    const next = calm ? 'calm' : 'fly';
+    if (root.dataset.motion === next && !root.dataset.retune) return;
+    if (root.dataset.leaving) return;
+    if (calm && !root.dataset.settled && root.dataset.motion === 'fly') {
+      // Mid-flight: fade the flyer out, then park it, so it doesn't jump.
+      root.dataset.retune = '1';
+      clearTimeout(retuneTimer);
+      retuneTimer = setTimeout(() => {
+        delete root.dataset.retune;
+        root.dataset.motion = 'calm';
+        applyChrome(true);
+        log('cheater', 'motion calm (after mid-flight fade)', { reason });
+      }, 220);
+      log('cheater', 'motion retune to calm', { reason });
+      return;
+    }
+    root.dataset.motion = next;
+    applyChrome(calm);
+    log('cheater', `motion ${next}`, { reason, settled: !!root.dataset.settled });
+  };
+  const onMotion = () => setCalm(mq.matches, 'media-query');
+  if (mq.addEventListener) mq.addEventListener('change', onMotion);
+  else if (mq.addListener) mq.addListener(onMotion);
+
   const focusables = () => [...root.querySelectorAll('button, summary, a[href], [tabindex]:not([tabindex="-1"])')].filter((el) => !el.disabled && el.offsetParent !== null);
+  let leaving = false;
   function dismiss(how) {
-    if (!open) return;
+    if (!open || leaving) return;
+    leaving = true;
     document.removeEventListener('keydown', onKey, true);
+    if (mq.removeEventListener) mq.removeEventListener('change', onMotion);
+    else if (mq.removeListener) mq.removeListener(onMotion);
+    clearTimeout(enterDone);
+    clearTimeout(retuneTimer);
     root.dataset.leaving = '1';
-    for (const el of behind) el.inert = hadInert.get(el);
-    document.documentElement.classList.remove('has-cheater');
-    root.remove();
-    open = null;
-    if (returnTo && document.contains(returnTo)) returnTo.focus({ preventScroll: true });
-    log('cheater', `dismissed (${how})`);
+    document.documentElement.classList.add('has-cheater-leaving', 'cheater-animating');
+    const ms = root.dataset.motion === 'calm' ? LEAVE_CALM_MS : LEAVE_FLY_MS;
+    let finished = false;
+    const finish = () => {
+      if (finished) return;
+      finished = true;
+      for (const el of behind) el.inert = hadInert.get(el);
+      clearChrome();
+      root.remove();
+      open = null;
+      if (returnTo && document.contains(returnTo)) returnTo.focus({ preventScroll: true });
+      log('cheater', `dismissed (${how})`);
+    };
+    const onEnd = (e) => { if (e.target === veil) finish(); };
+    veil.addEventListener('animationend', onEnd);
+    setTimeout(finish, ms);
   }
   function onKey(e) {
     if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); dismiss('Esc'); return; }
-    if (e.key !== 'Tab') return;
+    if (e.key !== 'Tab' || leaving) return;
     const f = focusables();
     if (!f.length) return;
     const first = f[0];
