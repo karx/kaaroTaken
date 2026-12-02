@@ -81,6 +81,12 @@ Notable details:
 - **Storage** is inspected, never written. The private-mode result is a labelled heuristic from quota size.
 - **Ad-block detection** uses a bait element with ad-like class names and checks whether a blocker hid it.
 
+## Diagnostics and the DevTools "Cheater" (spike)
+
+Open the console and you'll find a quiet `[kaaroTaken]` line. `?debug=1` (or `kaaroTaken.debug(true)`) prints every event: signal timings and failures, the estimate's computation, snapshot render timings, and the DevTools detector's raw measurements. `kaaroTaken.report()` returns a JSON report you can paste into an issue or to an agent; it never includes the snapshot signature. Nothing is sent or stored.
+
+If a few independent heuristics agree that DevTools is open, a one-per-load full-page **Cheater** overlay flies a unicorn in (CSS only; under reduced motion nothing moves). `?cheater=1` forces it for testing. How it detects, how reliable each signal is, and the false positives: **[docs/SPIKE-devtools.md](docs/SPIKE-devtools.md)**.
+
 ## The snapshot (share)
 
 **Names.** Two different things get shared, and the copy keeps them apart: the **link preview** is the static, generic image (`assets/og/`) that chat apps show when the link is pasted, the same for everyone; **your snapshot** is the PNG of *your own* results, made in the tab. (Signal cards in the file are a third thing and keep "card".) In code the snapshot lives in files still called `card-*` for history.
@@ -102,6 +108,8 @@ What each line contains is deliberately coarse: *City* is the last part of the t
 **The SVG → PNG path.** There is no packaged kaaroShare library, so this follows the one real implementation in karx's repos, `karx/kaaroSessions` `experience/client-core.mjs` (`svgToPNG`, `downloadCard`, `shareCard`, introduced in commit `2f3f477` and described in that repo's `RFC-share-cards.md`): *pure assembler → pure SVG renderer → SVG string → `data:` URL → `Image` → `canvas.drawImage` → `canvas.toBlob('image/png')` → Web Share with the file, or `<a download>`*. kaaroTaken's port (`src/share/svg-to-png.js`) adds a size parameter, devicePixelRatio scaling and a font-decode guard; the differences are listed at the top of that file. No `html2canvas`, no screenshots, no libraries.
 
 ```
+src/lib/log.js              [kaaroTaken] logger + ring buffer; src/lib/diagnostics.js builds report()
+src/devtools/detect.js      DevTools heuristics + combiner; src/ui/cheater.js is the overlay (styles/cheater.css)
 src/share/card-fields.js   FIELDS (the switchable lines), selectFields(), verdict(): pure
 src/share/card-svg.js      buildCardSvg(): pure; Register A tokens, esc() on every browser string
 src/share/fonts.js         reads IBM Plex Mono from /assets/fonts, inlines it as data: @font-face
@@ -161,6 +169,7 @@ assets/                 fonts (IBM Plex Mono, OFL), icons, OG image, probe.txt
 tools/                  OG/icon sources and the render script (dev-only)
 tests/smoke.mjs         headless Chrome checks + screenshots (incl. real PNG export and toggles)
 tests/card.test.mjs     node --test unit tests for the share card
+tests/devtools.test.mjs node --test unit tests for the DevTools heuristics, logger and report
 ```
 
 ### Signal interface
@@ -193,7 +202,7 @@ ES modules need a server; `file://` won't work. WebCrypto SHA-256 needs a secure
 
 ```sh
 cd tools && npm install                 # playwright-core only
-node --test ../tests/card.test.mjs      # share-card unit tests, no browser
+node --test ../tests/card.test.mjs ../tests/devtools.test.mjs   # unit tests, no browser
 python3 -m http.server 8765 &           # from the repo root
 BASE=http://localhost:8765/ node ../tests/smoke.mjs
 SHOTS=/tmp/shots node ../tests/smoke.mjs   # also save screenshots
