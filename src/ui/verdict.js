@@ -14,7 +14,7 @@ import { INTERNET_USERS } from '../lib/entropy.js';
 const COUNT_MS = 2400;
 const crowdWords = (n) => (n < 1000 ? String(Math.round(n)) : bigWords(n));
 
-export function renderVerdict({ hash, est, entries, groups }) {
+export function renderVerdict({ hash, est, entries, groups, onReveal = () => {} }) {
   const body = document.getElementById('verdict-body');
   const crowd = est.capped ? 'Nobody else. Probably.' : `one in ${crowdWords(est.oneIn)}`;
   const bitsTxt = est.bits.toFixed(1);
@@ -57,19 +57,27 @@ export function renderVerdict({ hash, est, entries, groups }) {
           : `Out of ${bigWords(INTERNET_USERS)} people online. An estimate of how many browsers share this exact combination. Read the method before you believe it.`),
         stamp),
       h('div', { class: 'verdict__stat' },
-        h('p', { class: 'k-eyebrow' }, 'Identifying information'),
-        h('p', { class: 'verdict__bits' }, bitsV, h('span', { class: 'k-sr' }, bitsTxt), h('span', { class: 'verdict__unit' }, ' bits')),
-        h('p', { class: 'verdict__sub' }, `${entries.filter((e) => e.reading).length} answers, after discounting the ones that predict each other.`)),
+        h('p', { class: 'k-eyebrow' }, 'What it adds up to'),
+        h('p', { class: 'verdict__bits' }, bitsV, h('span', { class: 'verdict__unit' }, ' bits'), h('span', { class: 'k-sr' }, `${bitsTxt} bits of identifying information`)),
+        h('p', { class: 'verdict__of', 'aria-hidden': 'true' }, 'of identifying information'),
+        h('p', { class: 'verdict__sub' }, `Each bit halves the crowd you hide in. ${entries.filter((e) => e.reading).length} answers, after discounting the ones that predict each other.`)),
       h('div', { class: 'verdict__stat' },
         h('p', { class: 'k-eyebrow' }, 'Combined fingerprint'),
         h('p', { class: 'verdict__hash k-mono' }, hash.slice(0, 32), h('br'), hash.slice(32)),
-        h('p', { class: 'verdict__sub' }, 'SHA-256 of every stable answer. Open this page tomorrow, in a private window, after clearing cookies: on most browsers it will be the same.'))),
+        h('p', { class: 'verdict__sub' }, 'SHA-256 of every stable answer. Open this page in a private window or tomorrow and, on most browsers, it will be the same. Test it below.'))),
     strip, legend,
-    h('div', { class: 'verdict__top' },
+    h('div', { class: 'verdict__top', id: 'gave-away', tabindex: '-1' },
       h('p', { class: 'k-eyebrow' }, 'What gave you away most'),
       h('ol', {}, top.map((e) => h('li', {}, h('a', { href: `#sig-${e.signal.id.replace(/\./g, '-')}` }, e.signal.label), h('span', { class: 'k-mono' }, ` ≈${e.bits.toFixed(1)} bits`))))),
   );
-  if (instant) return;
+  if (instant) {
+    // No countdown: reveal the crowd in the top bar when the verdict is first seen.
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); onReveal(); } }, { threshold: 0.35 });
+      io.observe(body);
+    } else onReveal();
+    return;
+  }
 
   let played = false;
   const play = () => {
@@ -86,12 +94,12 @@ export function renderVerdict({ hash, est, entries, groups }) {
       bitsV.textContent = (est.bits * e).toFixed(1);
       if (!est.capped) crowdV.textContent = p < 1 ? `one in ${crowdWords(Math.exp(from + (to - from) * e))}` : crowd;
       if (p < 1) requestAnimationFrame(step);
-      else { body.classList.remove('is-counting'); stamp.dataset.on = '1'; }
+      else { body.classList.remove('is-counting'); stamp.dataset.on = '1'; onReveal(); }
     };
     requestAnimationFrame(step);
   };
   if ('IntersectionObserver' in window) {
     const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); play(); } }, { threshold: 0.35 });
     io.observe(body);
-  } else play();
+  } else { play(); }
 }

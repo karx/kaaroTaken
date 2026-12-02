@@ -51,7 +51,9 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     sections.set(g.id, section);
     root.append(section);
 
-    indexRoot.append(h('li', {}, h('a', { href: `#ex-${g.id}` }, h('span', { class: 'k-mono' }, g.no), ' ', g.title)));
+    const chip = h('a', { href: `#ex-${g.id}` }, h('span', { class: 'k-mono' }, g.no), ' ', h('span', { class: 'exhibit-index__t' }, g.title));
+    chip.style.setProperty('--hue', g.hue);
+    indexRoot.append(h('li', {}, chip));
 
     for (const s of list) {
       const valueEl = h('p', { class: 'card__value k-mono redact' }, '█'.repeat(10 + (s.label.length % 9)));

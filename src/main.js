@@ -23,6 +23,7 @@ import { renderComputed, enableDownload, initPrint } from './ui/transparency.js'
 import { initShare, baseUrl } from './ui/share.js';
 import { initShareCard } from './ui/share-card.js';
 import { createRail } from './ui/rail.js';
+import { initMessaging } from './ui/messaging.js';
 
 const PER_SIGNAL_TIMEOUT = 4000;
 const PACE_MS = reducedMotion() ? 0 : 70;
@@ -40,6 +41,7 @@ initShare();
 const shareCard = initShareCard({ site: new URL(baseUrl()).host + new URL(baseUrl()).pathname.replace(/\/$/, '') });
 initPrint();
 const rail = createRail(GROUPS, document.getElementById('file'));
+const messaging = initMessaging();
 
 setInterval(() => { hero.tick(); meter.tick(performance.now()); }, 100);
 
@@ -144,7 +146,8 @@ async function close() {
   ticker.dataset.phase = 'closed';
   ticker.style.removeProperty('--hue');
   tickerT.textContent = `File closed: ${entries.filter((e) => e.reading).length} answers in ${(performance.now() / 1000).toFixed(1)} s`;
-  renderVerdict({ hash: finalHash, est: finalEst, entries, groups: GROUPS });
+  renderVerdict({ hash: finalHash, est: finalEst, entries, groups: GROUPS, onReveal: messaging.revealCrowd });
+  messaging.fileClosed();
   enableDownload(buildReport);
   shareCard.ready(buildProfile());
   announce(`File complete: ${entries.filter((e) => e.reading).length} answers, about ${finalEst.bits.toFixed(1)} bits of identifying information. ${finalEst.capped ? 'Your browser likely looks like nobody else.' : `Your browser looks like one in ${finalEst.oneIn < 1000 ? Math.round(finalEst.oneIn) : bigWords(finalEst.oneIn)}.`}`);
