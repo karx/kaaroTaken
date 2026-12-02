@@ -39,7 +39,7 @@
 
   /* ── space (4px rhythm) and size ─────────────────────────────────── */
   --k-s1: 4px; --k-s2: 8px; --k-s3: 12px; --k-s4: 16px; --k-s5: 20px; --k-s6: 24px; --k-s8: 32px;
-  --k-s10: 40px; --k-s12: 48px; --k-s16: 64px; --k-s24: 96px;
+  --k-s10: 40px; --k-s12: 48px; --k-s16: 64px; --k-s24: 96px; --k-s32: 128px;
   --k-tap: 44px; --k-hud: 48px;
   --k-topbar: 36px;
   --k-measure: 64ch;

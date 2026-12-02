@@ -41,6 +41,29 @@ export function initLive(tracker) {
     grid.append(h('div', { class: 'live', dataset: { id: r.id } }, h('p', { class: 'live__k k-eyebrow' }, h('span', { class: 'live__dot', 'aria-hidden': 'true' }), r.label), v, sp, n));
     els.set(r.id, { v, n, sp, r });
   }
+  // Cursor trail: your recent path across the window, drawn to the window's shape.
+  const trailSvg = s('svg', { class: 'live__trail-svg', viewBox: '0 0 100 100', preserveAspectRatio: 'none', 'aria-hidden': 'true', focusable: 'false' });
+  const trailLine = s('polyline', { fill: 'none', stroke: 'currentColor', 'stroke-width': '1', 'vector-effect': 'non-scaling-stroke', 'stroke-linejoin': 'round' });
+  const trailHead = s('rect', { width: '1.6', height: '1.6', fill: 'currentColor', class: 'live__trail-head' });
+  trailSvg.append(trailLine, trailHead);
+  const trailNote = h('p', { class: 'live__note' }, 'Move a mouse or trackpad and your path appears here.');
+  grid.append(h('div', { class: 'live live--trail', dataset: { id: 'trail' } },
+    h('p', { class: 'live__k k-eyebrow' }, h('span', { class: 'live__dot', 'aria-hidden': 'true' }), 'Your path in this window'),
+    h('div', { class: 'live__trail' }, trailSvg), trailNote));
+  const trailBox = grid.querySelector('.live__trail');
+  const fitTrail = () => trailBox.style.setProperty('aspect-ratio', `${innerWidth} / ${innerHeight}`);
+  fitTrail();
+  addEventListener('resize', fitTrail, { passive: true });
+  const drawTrail = () => {
+    const pts = tracker.trail();
+    if (pts.length < 2) return;
+    trailLine.setAttribute('points', pts.map((p) => `${(p.x * 100).toFixed(2)},${(p.y * 100).toFixed(2)}`).join(' '));
+    const last = pts.at(-1);
+    trailHead.setAttribute('x', (last.x * 100 - 0.8).toFixed(2));
+    trailHead.setAttribute('y', (last.y * 100 - 0.8).toFixed(2));
+    trailNote.textContent = `The last ${pts.length} points of your cursor, as it crossed this window. Session-replay scripts record this, and replay it.`;
+  };
+
   tracker.watchTyping(document.getElementById('typing-box'));
 
   let visible = true;
@@ -54,6 +77,7 @@ export function initLive(tracker) {
       n.textContent = r.note(x);
       if (sp) spark(sp, r.spark(x));
     }
+    drawTrail();
   });
 
   const btn = document.getElementById('motion-btn');

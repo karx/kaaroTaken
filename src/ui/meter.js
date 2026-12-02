@@ -4,7 +4,7 @@
  * groups stay visible).
  */
 import { bigWords, h } from '../lib/util.js';
-import { countTo } from './decrypt.js';
+import { countTo } from './reveal.js';
 
 export function createMeter(groups) {
   const $ = (id) => document.getElementById(id);
