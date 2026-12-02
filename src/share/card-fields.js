@@ -23,6 +23,26 @@ export function clean(text, max = MAX_VALUE) {
   return t.length > max ? `${t.slice(0, max - 1).trimEnd()}…` : t;
 }
 
+export const SIGNATURE_MAX = 22; // characters; the card is monospaced, 20px bold = 12px per char
+
+/**
+ * The optional name printed on the card as a signature. Text only: control,
+ * zero-width and bidi-override characters are removed (they can reorder or hide
+ * text), angle brackets and quotes are dropped, spaces collapsed, length capped.
+ * It goes onto the PNG and nowhere else: never into a URL, never stored.
+ */
+export function cleanSignature(v) {
+  return String(v ?? '')
+    .normalize('NFC')
+    .replace(/[\t\n\r\u2028\u2029]+/g, ' ') // line breaks become spaces, not joins
+    .replace(/[\u0000-\u001f\u007f-\u009f\u00ad\u200b-\u200f\u2028-\u202e\u2060-\u206f\ufeff]/g, '')
+    .replace(/[<>"`]/g, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, SIGNATURE_MAX)
+    .trim();
+}
+
 /** "Mozilla/5.0 … Chrome/156 …" → "Chrome 156 on Linux". Deliberately coarse. */
 export function describeUA(ua) {
   const u = String(ua || '');

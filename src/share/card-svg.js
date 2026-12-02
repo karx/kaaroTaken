@@ -12,7 +12,7 @@
  *
  * Every string that came from the browser goes through esc().
  */
-import { verdict } from './card-fields.js';
+import { verdict, cleanSignature } from './card-fields.js';
 
 export const CARD_W = 1200;
 export const CARD_H = 630;
@@ -62,10 +62,11 @@ const ymd = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0
  * @param {{bits,oneIn,capped}} o.est       the full estimate (never recomputed from `rows`)
  * @param {number} o.answered, o.total      signals read / registered
  * @param {Date}   o.at                     when the file closed
+ * @param {string} [o.signature]           optional name, printed as a signature (cleaned again here)
  * @param {string} [o.site]                 host/path shown in the footer
  * @param {string} [o.fontCss]              @font-face rules with data: URLs
  */
-export function buildCardSvg({ rows, withheld = 0, est, answered, total, at = new Date(), site = '', fontCss = '' }) {
+export function buildCardSvg({ rows, withheld = 0, est, answered, total, at = new Date(), signature = '', site = '', fontCss = '' }) {
   const c = TOKENS;
   const v = verdict(est);
   const body = [];
@@ -101,6 +102,15 @@ export function buildCardSvg({ rows, withheld = 0, est, answered, total, at = ne
     <rect x="${PAD}" y="478" width="188" height="44" fill="none" stroke="${c.err}" stroke-width="2"/>
     ${t(PAD + 94, 507, 18, c.err, 'FILE CLOSED', 'font-weight="700" letter-spacing="3" text-anchor="middle"')}
   </g>`);
+
+  // Signature (optional, typed by the visitor; cleaned and capped, escaped by t())
+  const sig = cleanSignature(signature);
+  if (sig) {
+    const sx = PAD + 236;
+    body.push(t(sx, 492, 10, c.dimText, 'SIGNED', 'font-weight="600" letter-spacing="1.6"'));
+    body.push(t(sx, 518, 20, c.body, sig, 'font-weight="700"'));
+    body.push(`<line x1="${sx}" y1="527" x2="${sx + Math.max(60, sig.length * 12)}" y2="527" stroke="${c.label}" stroke-width="1"/>`);
+  }
 
   // Divider
   body.push(`<line x1="${DIVIDER_X}" y1="${HEADER_H + 24}" x2="${DIVIDER_X}" y2="${CARD_H - FOOTER_H - 24}" stroke="${c.borderStrong}" stroke-dasharray="4 4"/>`);

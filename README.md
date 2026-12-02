@@ -18,7 +18,7 @@ kaaroTaken is a static, client-only page that reads your browser the way ad-tech
 | **Exhibit 11 — How you move** | Live behaviour: time on page, idle time, cursor speed and jitter, scroll rhythm and reversals, tab attention, typing cadence (timing only) in an optional test box, and opt-in device motion (tremor and tilt). Sparklines update four times a second. |
 | **Verdict** | Combined SHA-256 fingerprint of the stable answers, estimated bits, "one in N" with the full method and caveats, a per-exhibit breakdown, the five most identifying answers, and what you can do about it. |
 | **Transparency** | Exactly what is computed, sent (nothing), stored (nothing), third parties (none), what the host still sees, how to check it yourself in DevTools, and a JSON download of your own file built in the browser. |
-| **Share** | The generic link and card (Web Share, copy link, locally generated QR, optional `?from=Name`) never contain the visitor's data. Separately, **Your card** builds a PNG of *your own* file in the tab, with a switch per line so you decide what goes on it. See *The share card*. |
+| **Pass it on** | The one share flow: **1 sign it** (optional name, printed on the card), **2 choose what shows** (a switch per line), **3 send it** (Save PNG, Share, Copy link, QR). The PNG is built from *your own* file in the tab; the link is generic. See *The share card*. |
 
 ## Every signal
 
@@ -83,7 +83,11 @@ Notable details:
 
 ## The share card
 
-Once the file closes, the Share section offers **Your card**: a 1200 × 630 case-file image of your own results — the "one in N" headline, a verdict line, the bits estimate and up to 12 detail lines. It is optional, built in the tab, and never uploaded.
+Once the file closes, **Pass it on** — the site's single share flow — offers a card: a 1200 × 630 case-file image of your own results — the "one in N" headline, a verdict line, the bits estimate and up to 12 detail lines. It is built in the tab and never uploaded.
+
+**Signature.** An optional name field (max 22 characters) prints "SIGNED — name" on the card. `cleanSignature()` removes control, zero-width and bidi-override characters and angle brackets, collapses spaces and caps the length; the SVG builder escapes it again and caps it again. The name lives only in the input and the PNG: it is not in the link, not in any request, not stored (smoke test checks all three). There is no `?from=` link any more (it used to put a name in the URL); inbound `?from=` is ignored.
+
+**One flow.** The old separate Share / Copy link / QR panel and its generic card image were folded into the same flow, under step 3. Share sends the PNG plus the generic text and link where the browser can share files, the link alone where it can't, and the button is hidden where there is no Web Share.
 
 **Per-field opt-out.** Every detail line is a switch (a real `<input type="checkbox">` in a `<label>`, so Space, Tab, label-click and screen readers work). All start **on**. Switch a line off and it is removed from the image, not blurred; the preview and the PNG are rebuilt from what's left. Lines: city, time zone, language, graphics card, fonts, screen, viewport, hardware, browser, connection, battery, and the first 16 characters of the combined fingerprint. Fields your browser doesn't expose (battery in Safari and Firefox, for one) aren't offered. "Show all" and "Hide all" are there for speed. The card shows how many details are withheld, never which, and draws one redaction bar so the gap reads as a choice.
 
@@ -98,14 +102,14 @@ src/share/card-fields.js   FIELDS (the switchable lines), selectFields(), verdic
 src/share/card-svg.js      buildCardSvg(): pure; Register A tokens, esc() on every browser string
 src/share/fonts.js         reads IBM Plex Mono from /assets/fonts, inlines it as data: @font-face
 src/share/svg-to-png.js    svgToPNG(), downloadBlob(), shareBlob(): browser-only
-src/ui/share-card.js       the checklist, live preview, Save PNG / Share image
+src/ui/share-card.js       the whole "Pass it on" flow: name, switches, live preview, Save / Share / Copy link / QR
 tests/card.test.mjs        unit tests: filtering, escaping, layout fit, token drift, verdict wording
 ```
 
 - **Fonts.** An SVG drawn through an `<img>` can't load anything, not even same-origin fonts, so the 400/600/700 IBM Plex Mono weights are fetched from this site (allowed by the CSP), base64-encoded and put in the SVG's own `<style>`. If that fails the card falls back to Courier New, which has the same character width, so the layout doesn't break.
 - **Resolution.** The PNG is `max(2, ceil(devicePixelRatio))`× (capped at 3×): 2400 × 1260 on most screens. The SVG is vector, so this is a true render at that size.
 - **Preview = export.** The preview `<img>` is the PNG blob that Save and Share hand over. Regenerating takes roughly 20–30 ms on a desktop (measured in headless Chrome) and is debounced by 90 ms.
-- **Static and private.** CSP unchanged (`img-src 'self' data: blob:`). The share text and links stay generic; visitor data exists only in the PNG you build and send yourself.
+- **Static and private.** CSP unchanged (`img-src 'self' data: blob:`). The share text and the link stay generic; visitor data (and your signature) exist only in the PNG you build and send yourself.
 - **Not covered.** Safari is untested (the warm-up draw in `svgToPNG` is a precaution for a known data-URL-font quirk). The `CARD_W`/`CARD_H` size is fixed.
 
 ## Privacy stance
@@ -146,7 +150,7 @@ src/
     index.js            registry
   behaviour/tracker.js  live behaviour (in-memory only)
   lib/                  util (DOM helpers, text-only), hash (cyrb53, SHA-256), entropy model
-  ui/                   cards, meter, hero, live panel, verdict, transparency, share, share-card, reveal (redaction swipe), rail
+  ui/                   cards, meter, hero, live panel, verdict, transparency, share (link + QR helpers), share-card (the Pass it on flow), reveal (redaction swipe), rail
   share/                share card: fields + filtering, SVG builder, font inlining, SVG → PNG (see The share card)
 vendor/qrcode.mjs       qrcode-generator 2.0.4 by Kazuhiko Arase (MIT), unmodified
 assets/                 fonts (IBM Plex Mono, OFL), icons, OG image, probe.txt

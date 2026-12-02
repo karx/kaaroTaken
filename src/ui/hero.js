@@ -1,18 +1,8 @@
 /**
- * Hero: live age counter, question counter, the three "first findings"
- * and the optional personalised line from a shared link (?from=).
+ * Hero: live age counter, question counter and the three "first findings".
  */
 import { h } from '../lib/util.js';
 import { unredact } from './reveal.js';
-
-/** Clean a sender-supplied name: text only, no control or bidi characters. */
-export function cleanName(v) {
-  return String(v || '')
-    .replace(/[\u0000-\u001f\u007f-\u009f\u200b-\u200f\u202a-\u202e\u2066-\u2069]/g, '')
-    .replace(/[<>]/g, '')
-    .trim()
-    .slice(0, 40);
-}
 
 export function initHero(t0) {
   const age = document.getElementById('age');
@@ -20,13 +10,6 @@ export function initHero(t0) {
   const now = new Date();
   opened.dateTime = now.toISOString();
   opened.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-
-  const from = cleanName(new URLSearchParams(location.search).get('from'));
-  if (from) {
-    const line = document.getElementById('from-line');
-    line.textContent = `${from} opened their file and thought you should see yours.`;
-    line.hidden = false;
-  }
 
   const tick = () => {
     const s = (performance.now() - t0) / 1000;

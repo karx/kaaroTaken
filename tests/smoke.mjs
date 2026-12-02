@@ -82,6 +82,28 @@ for (const vp of [
     await page.locator('#card-field-language').focus();
     await page.keyboard.press('Space');
     (await page.locator('#card-field-language').isChecked()) ? fail('Space did not toggle a switch') : ok('switches toggle from the keyboard (Space)');
+    // One unified flow: signature, switches and send actions live in a single "Pass it on" section.
+    const ids = await page.$$eval('#share button, #share input', (els) => els.map((e) => e.id).filter(Boolean).filter((i) => !i.startsWith('card-field-')).sort());
+    const expected = ['card-all', 'card-download', 'card-name', 'card-none', 'card-share', 'copy-btn', 'qr-btn'];
+    JSON.stringify(ids) === JSON.stringify(expected) ? ok('Pass it on is one flow (sign, choose, send)') : fail(`share controls: ${ids}`);
+    (await page.$$('#share-btn, #from-input, #from-preview')).length ? fail('old separate share entry points still present') : ok('no separate share entry points');
+    // Signature: rendered onto the card, never in the link or any request.
+    const SIG = 'Zed <b>Quux</b>';
+    const beforeSig = await png();
+    await page.fill('#card-name', SIG);
+    await page.waitForFunction(() => document.getElementById('card-preview').dataset.signed === '1', null, { timeout: 10000 }).catch(() => fail('signature never reached the card'));
+    await page.waitForTimeout(300);
+    const withSig = await png();
+    withSig.sig && !withSig.buf.equals(beforeSig.buf) ? ok('signing changes the PNG') : fail('PNG did not change after signing');
+    const shownUrl = await page.textContent('#share-url');
+    /Zed|Quux|\?/.test(shownUrl) ? fail(`link carries more than the site URL: ${shownUrl}`) : ok('signature is not in the link');
+    await page.click('#copy-btn'); await page.waitForTimeout(200);
+    const leaked = reqs.filter((u) => /Zed|Quux/i.test(decodeURIComponent(u)));
+    leaked.length ? fail(`signature appeared in a request: ${leaked}`) : ok('signature never appears in any request');
+    const maxlen = await page.getAttribute('#card-name', 'maxlength');
+    await page.fill('#card-name', '');
+    await page.waitForFunction(() => document.getElementById('card-preview').dataset.signed === '0', null, { timeout: 10000 }).catch(() => fail('clearing the name did not unsign the card'));
+    maxlen === '22' ? ok('name field capped at 22 characters') : fail(`maxlength ${maxlen}`);
     await page.click('#card-all');
     await page.waitForTimeout(500);
     const back = await page.$$eval('#card-fields input:checked', (i) => i.length);
@@ -99,7 +121,7 @@ for (const vp of [
     await shot('#verdict', '06-verdict');
     await shot('.defend', '07-what-you-can-do');
     await shot('#transparency', '08-transparency');
-    await page.fill('#from-input', 'Kartik');
+    await page.fill('#card-name', 'Kartik');
     await page.click('#qr-btn');
     await shot('#share', '09-share');
     await page.locator('#qr-panel').scrollIntoViewIfNeeded();

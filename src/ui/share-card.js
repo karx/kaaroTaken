@@ -1,27 +1,31 @@
 /**
- * "Your card": a share image built from the visitor's own file, in this tab.
+ * "Pass it on": the ONE share flow.
  *
- *   profile ──► availableFields ──► checklist (all on by default)
- *                                       │ every change
- *                                       ▼
- *              selectFields ─► buildCardSvg ─► svgToPNG ─► blob ─► preview <img> + Save / Share
+ *   1 Sign it        optional name, printed on the card (never sent, never in the link)
+ *   2 Choose what shows   a switch per line, all on by default
+ *   3 Send it        Save PNG · Share (PNG + generic text) · Copy link · QR
+ *
+ *   profile ──► availableFields ──► checklist
+ *                                      │ every change (name, switches)
+ *                                      ▼
+ *        selectFields ─► buildCardSvg ─► svgToPNG ─► blob ─► preview <img> + Save / Share
  *
  * The preview *is* the PNG that Save and Share hand over, so what you see is
- * exactly what leaves. The image is generated locally; nothing is uploaded and
- * no visitor data goes into any link or into the share text. Hiding a field
- * removes its line only — see verdict() in share/card-fields.js for why the
- * "one in N" is never recomputed.
+ * exactly what leaves. The image is generated locally; nothing is uploaded.
+ * The link and the share text are generic: no visitor data, no signature.
+ * Hiding a field removes its line only — see verdict() in share/card-fields.js
+ * for why "one in N" is never recomputed.
  */
 import { h } from '../lib/util.js';
-import { availableFields, selectFields, verdict } from '../share/card-fields.js';
+import { availableFields, selectFields, verdict, cleanSignature } from '../share/card-fields.js';
 import { buildCardSvg, CARD_W, CARD_H } from '../share/card-svg.js';
 import { loadCardFonts } from '../share/fonts.js';
 import { svgToPNG, downloadBlob, shareBlob } from '../share/svg-to-png.js';
+import { baseUrl, qrSvg, TITLE, TEXT } from './share.js';
 
 const FILENAME = 'kaaro-taken-card.png';
-const SHARE_TEXT = 'A web page read my browser without asking. This is the file it kept. See what yours gives away.';
 
-export function initShareCard({ site = '' } = {}) {
+export function initShareCard() {
   const $ = (id) => document.getElementById(id);
   const preview = $('card-preview');
   const list = $('card-fields');
@@ -29,7 +33,12 @@ export function initShareCard({ site = '' } = {}) {
   const wait = $('card-wait');
   const dl = $('card-download');
   const shareBtn = $('card-share');
-  const bulk = [$('card-all'), $('card-none')];
+  const nameInput = $('card-name');
+  const qrPanel = $('qr-panel');
+  const qrBtn = $('qr-btn');
+  const link = baseUrl(); // generic: the same for everyone, no query string
+  const site = new URL(link).host + new URL(link).pathname.replace(/\/$/, '');
+  $('share-url').textContent = link;
 
   let profile = null;
   let blob = null;
@@ -44,10 +53,11 @@ export function initShareCard({ site = '' } = {}) {
     if (!profile) return;
     const mine = ++run;
     const pick = selectFields(profile, enabled());
+    const signature = cleanSignature(nameInput.value);
     const fontCss = await loadCardFonts();
     const svg = buildCardSvg({
       rows: pick.rows, withheld: pick.withheld, est: profile.est,
-      answered: profile.answered, total: profile.total, at: profile.at, site, fontCss,
+      answered: profile.answered, total: profile.total, at: profile.at, signature, site, fontCss,
     });
     let png;
     try { png = await svgToPNG(svg, { width: CARD_W, height: CARD_H }); } catch (e) { if (mine === run) say(`Could not build the card: ${e.message}`); return; }
@@ -56,12 +66,13 @@ export function initShareCard({ site = '' } = {}) {
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(png);
     preview.src = url;
-    preview.alt = `Your share card: ${verdict(profile.est).headline}. ${pick.rows.length} detail${pick.rows.length === 1 ? '' : 's'} shown, ${pick.withheld} withheld.`;
+    preview.alt = `Your share card: ${verdict(profile.est).headline}. ${pick.rows.length} detail${pick.rows.length === 1 ? '' : 's'} shown, ${pick.withheld} withheld${signature ? ', signed' : ''}.`;
     preview.dataset.ready = '1';
     preview.dataset.rows = String(pick.rows.length);
+    preview.dataset.signed = signature ? '1' : '0';
     dl.disabled = false;
     shareBtn.disabled = false;
-    say(`Card updated: ${pick.rows.length} shown, ${pick.withheld} withheld. Still on this device.`);
+    say(`Card updated: ${pick.rows.length} shown, ${pick.withheld} withheld${signature ? ', signed' : ''}. Still on this device.`);
   }
 
   const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 90); };
@@ -78,23 +89,78 @@ export function initShareCard({ site = '' } = {}) {
           h('span', { class: 'mycard__hint', id: `${id}-hint` }, f.hint))));
   }
 
+  // 1 · sign
+  nameInput.addEventListener('input', schedule);
+
+  // 2 · choose
   const setAll = (on) => { for (const i of list.querySelectorAll('input')) i.checked = on; schedule(); };
   $('card-all').addEventListener('click', () => setAll(true));
   $('card-none').addEventListener('click', () => setAll(false));
 
+  // 3 · send
   dl.addEventListener('click', () => { if (blob) { downloadBlob(blob, FILENAME); say('Saved to your device. It was never uploaded.'); } });
+
+  const canShareFiles = () => {
+    try { return !!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] }); } catch { return false; }
+  };
+  const canShareLink = () => !!navigator.share;
   shareBtn.addEventListener('click', async () => {
-    if (!blob) return;
     try {
-      const r = await shareBlob(blob, { title: 'taken. — what my browser gave away', text: SHARE_TEXT, filename: FILENAME });
-      if (r === 'shared') say('Shared. Only this image went, and only where you sent it.');
-      if (r === 'downloaded') say('Saved to your device.');
-    } catch { say('Sharing failed. Use Save PNG instead.'); }
+      if (blob && canShareFiles()) {
+        const r = await shareBlob(blob, { title: TITLE, text: TEXT, url: link, filename: FILENAME });
+        if (r === 'shared') say('Shared. Only the card you built and the generic link went, and only where you sent them.');
+      } else {
+        await navigator.share({ title: TITLE, text: TEXT, url: link });
+        say('Shared. Only the generic link went.');
+      }
+    } catch (e) { if (e?.name !== 'AbortError') say('Sharing failed. Use Save PNG or Copy link instead.'); }
   });
-  // Offer the native share sheet only where it can take a file.
-  try {
-    if (navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] })) shareBtn.hidden = false;
-  } catch { /* no file sharing: Save PNG is the path */ }
+  if (canShareFiles() || canShareLink()) shareBtn.hidden = false;
+
+  const copyBtn = $('copy-btn');
+  const timers = new WeakMap();
+  // Swap icon + label to a check for two seconds. The status line carries the
+  // announcement; the button text change is for sighted users.
+  function flagCopied(btn) {
+    const label = btn.querySelector('span');
+    const use = btn.querySelector('use');
+    btn.dataset.copied = '1';
+    label.textContent = 'Copied';
+    use?.setAttribute('href', '#i-check');
+    clearTimeout(timers.get(btn));
+    timers.set(btn, setTimeout(() => {
+      delete btn.dataset.copied;
+      label.textContent = btn.dataset.copy;
+      use?.setAttribute('href', '#i-link');
+    }, 2000));
+  }
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(link);
+    } catch {
+      const r = document.createRange();
+      r.selectNodeContents($('share-url'));
+      const sel = getSelection();
+      sel.removeAllRanges(); sel.addRange(r);
+      say('Link selected. Press Ctrl+C or ⌘C to copy.');
+      return;
+    }
+    say('Link copied. It contains no data about you.');
+    for (const b of document.querySelectorAll('[data-copy]')) flagCopied(b);
+  }
+  copyBtn.addEventListener('click', copy);
+
+  const qrCopy = h('button', { class: 'k-btn share__qr-copy', type: 'button', dataset: { copy: 'Copy link' } }, h('span', {}, 'Copy link'));
+  qrCopy.addEventListener('click', copy);
+  qrBtn.addEventListener('click', () => {
+    const open = qrPanel.hidden;
+    qrPanel.hidden = !open;
+    qrBtn.setAttribute('aria-expanded', String(open));
+    if (open) qrSvg(link).then((svg) => qrPanel.replaceChildren(svg, h('div', { class: 'share__qr-side' },
+      h('p', { class: 'k-eyebrow' }, 'Scan to open'),
+      h('p', { class: 'share__qr-note' }, 'Generated in this tab. The code holds the link and nothing else.'),
+      qrCopy)));
+  });
 
   return {
     /** Called once, when the file closes. */
@@ -103,7 +169,7 @@ export function initShareCard({ site = '' } = {}) {
       list.replaceChildren(...availableFields(p).map(row));
       wait.hidden = true;
       $('card-form').hidden = false;
-      for (const b of bulk) b.disabled = false;
+      for (const id of ['card-all', 'card-none']) $(id).disabled = false;
       render();
     },
   };
