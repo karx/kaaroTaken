@@ -18,7 +18,7 @@ kaaroTaken is a static, client-only page that reads your browser the way ad-tech
 | **Exhibit 11 — How you move** | Live behaviour: time on page, idle time, cursor speed and jitter, scroll rhythm and reversals, tab attention, typing cadence (timing only) in an optional test box, and opt-in device motion (tremor and tilt). Sparklines update four times a second. |
 | **Verdict** | Combined SHA-256 fingerprint of the stable answers, estimated bits, "one in N" with the full method and caveats, a per-exhibit breakdown, the five most identifying answers, and what you can do about it. |
 | **Transparency** | Exactly what is computed, sent (nothing), stored (nothing), third parties (none), what the host still sees, how to check it yourself in DevTools, and a JSON download of your own file built in the browser. |
-| **Share** | Generic share card and link only — Web Share, copy link, locally generated QR, and an optional `?from=Name` personalised link. Never the visitor's data. |
+| **Share** | The generic link and card (Web Share, copy link, locally generated QR, optional `?from=Name`) never contain the visitor's data. Separately, **Your card** builds a PNG of *your own* file in the tab, with a switch per line so you decide what goes on it. See *The share card*. |
 
 ## Every signal
 
@@ -81,6 +81,33 @@ Notable details:
 - **Storage** is inspected, never written. The private-mode result is a labelled heuristic from quota size.
 - **Ad-block detection** uses a bait element with ad-like class names and checks whether a blocker hid it.
 
+## The share card
+
+Once the file closes, the Share section offers **Your card**: a 1200 × 630 case-file image of your own results — the "one in N" headline, a verdict line, the bits estimate and up to 12 detail lines. It is optional, built in the tab, and never uploaded.
+
+**Per-field opt-out.** Every detail line is a switch (a real `<input type="checkbox">` in a `<label>`, so Space, Tab, label-click and screen readers work). All start **on**. Switch a line off and it is removed from the image, not blurred; the preview and the PNG are rebuilt from what's left. Lines: city, time zone, language, graphics card, fonts, screen, viewport, hardware, browser, connection, battery, and the first 16 characters of the combined fingerprint. Fields your browser doesn't expose (battery in Safari and Firefox, for one) aren't offered. "Show all" and "Hide all" are there for speed. The card shows how many details are withheld, never which, and draws one redaction bar so the gap reads as a choice.
+
+What each line contains is deliberately coarse: *City* is the last part of the time-zone name (no location is requested), *Time zone* is only the UTC offset (the city is its own switch), *Fonts* is a count, *Browser* is "Chrome 156 on Windows", not the User-Agent, *Fingerprint* is 16 of 64 characters.
+
+**"One in N" when fields are hidden.** It does **not** change. The card always carries the estimate computed from every signal the page read, and says so ("the estimate covers everything this page read, including the 3 details withheld"). Recomputing it from only the visible lines would turn the number into a gauge of what you hid (hide the GPU, watch the figure drop by about the GPU's weight). Keeping it fixed leaks nothing about which lines are off.
+
+**The SVG → PNG path.** There is no packaged kaaroShare library, so this follows the one real implementation in karx's repos, `karx/kaaroSessions` `experience/client-core.mjs` (`svgToPNG`, `downloadCard`, `shareCard`, introduced in commit `2f3f477` and described in that repo's `RFC-share-cards.md`): *pure assembler → pure SVG renderer → SVG string → `data:` URL → `Image` → `canvas.drawImage` → `canvas.toBlob('image/png')` → Web Share with the file, or `<a download>`*. kaaroTaken's port (`src/share/svg-to-png.js`) adds a size parameter, devicePixelRatio scaling and a font-decode guard; the differences are listed at the top of that file. No `html2canvas`, no screenshots, no libraries.
+
+```
+src/share/card-fields.js   FIELDS (the switchable lines), selectFields(), verdict(): pure
+src/share/card-svg.js      buildCardSvg(): pure; Register A tokens, esc() on every browser string
+src/share/fonts.js         reads IBM Plex Mono from /assets/fonts, inlines it as data: @font-face
+src/share/svg-to-png.js    svgToPNG(), downloadBlob(), shareBlob(): browser-only
+src/ui/share-card.js       the checklist, live preview, Save PNG / Share image
+tests/card.test.mjs        unit tests: filtering, escaping, layout fit, token drift, verdict wording
+```
+
+- **Fonts.** An SVG drawn through an `<img>` can't load anything, not even same-origin fonts, so the 400/600/700 IBM Plex Mono weights are fetched from this site (allowed by the CSP), base64-encoded and put in the SVG's own `<style>`. If that fails the card falls back to Courier New, which has the same character width, so the layout doesn't break.
+- **Resolution.** The PNG is `max(2, ceil(devicePixelRatio))`× (capped at 3×): 2400 × 1260 on most screens. The SVG is vector, so this is a true render at that size.
+- **Preview = export.** The preview `<img>` is the PNG blob that Save and Share hand over. Regenerating takes roughly 20–30 ms on a desktop (measured in headless Chrome) and is debounced by 90 ms.
+- **Static and private.** CSP unchanged (`img-src 'self' data: blob:`). The share text and links stay generic; visitor data exists only in the PNG you build and send yourself.
+- **Not covered.** Safari is untested (the warm-up draw in `svgToPNG` is a precaution for a known data-URL-font quirk). The `CARD_W`/`CARD_H` size is fixed.
+
 ## Privacy stance
 
 - Everything is computed in the tab. Nothing is sent, nothing is stored. No cookies, no localStorage, no IndexedDB, no service worker.
@@ -119,11 +146,13 @@ src/
     index.js            registry
   behaviour/tracker.js  live behaviour (in-memory only)
   lib/                  util (DOM helpers, text-only), hash (cyrb53, SHA-256), entropy model
-  ui/                   cards, meter, hero, live panel, verdict, transparency, share, reveal (redaction swipe), rail
+  ui/                   cards, meter, hero, live panel, verdict, transparency, share, share-card, reveal (redaction swipe), rail
+  share/                share card: fields + filtering, SVG builder, font inlining, SVG → PNG (see The share card)
 vendor/qrcode.mjs       qrcode-generator 2.0.4 by Kazuhiko Arase (MIT), unmodified
 assets/                 fonts (IBM Plex Mono, OFL), icons, OG image, probe.txt
 tools/                  OG/icon sources and the render script (dev-only)
-tests/smoke.mjs         headless Chrome checks + screenshots
+tests/smoke.mjs         headless Chrome checks + screenshots (incl. real PNG export and toggles)
+tests/card.test.mjs     node --test unit tests for the share card
 ```
 
 ### Signal interface
@@ -156,6 +185,7 @@ ES modules need a server; `file://` won't work. WebCrypto SHA-256 needs a secure
 
 ```sh
 cd tools && npm install                 # playwright-core only
+node --test ../tests/card.test.mjs      # share-card unit tests, no browser
 python3 -m http.server 8765 &           # from the repo root
 BASE=http://localhost:8765/ node ../tests/smoke.mjs
 SHOTS=/tmp/shots node ../tests/smoke.mjs   # also save screenshots
@@ -180,7 +210,7 @@ There is no packaged kaaroDesign or kaaroShare library; kaaroTaken follows the c
 - **Colour:** kaaro "Register A" tokens from `kaaroSessions/experience/design-tokens.mjs` — black canvas, warm panels, 1px lines; colour is grammar: orange = action, amber = labels, yellow = data, cyan = focus/selected, green = live, red = high exposure. One addition: `--k-dim-text` (#7d8a76), because Register A's `--k-dim` fails contrast as text.
 - **Shape, rhythm, focus:** kaaro UI 2026 from `kaaroFireworks/css/hud.css` and the `kaaro-design-vfx` skill — radius 0 everywhere, 4px spacing scale, 11px caps eyebrows with 0.12em tracking, one filled accent action per surface, 44px tap targets, 150ms colour transitions, 2px focus outline.
 - **Data viz:** the proportional-strip pattern from `kaaroSessions/notes/skills/proportional-strip-ui.md` (width = weight, colour = category, minimum width).
-- **Sharing:** the kaaroShare patterns from `kaaroFireworks/SHARING_FEATURES.md` (Web Share, copy link, QR, personalised URL params cleaned and rendered as text) and `kaaroSessions/RFC-share-cards.md` (one 1200×630 card, generic, never fabricate per-visitor URLs). Unlike kaaroFireworks, the QR is generated locally instead of via a third-party QR API.
+- **Sharing:** the kaaroShare patterns from `kaaroFireworks/SHARING_FEATURES.md` (Web Share, copy link, QR, personalised URL params cleaned and rendered as text) and `kaaroSessions/RFC-share-cards.md` plus its `svgToPNG` implementation (1200×630 card, pure assembler and renderer, SVG → canvas → PNG, no fabricated per-visitor URLs). Unlike kaaroFireworks, the QR is generated locally instead of via a third-party QR API.
 
 ## Credits
 

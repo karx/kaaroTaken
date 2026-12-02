@@ -7,6 +7,7 @@
 // Optional screenshots with SHOTS=/path.
 //   python3 -m http.server 8765 &   then   BASE=http://localhost:8765/ node tests/smoke.mjs
 import { createRequire } from 'node:module';
+import { readFile } from 'node:fs/promises';
 
 // playwright-core is installed in tools/ (dev-only); resolve it from there.
 const { chromium } = createRequire(new URL('../tools/package.json', import.meta.url))('playwright-core');
@@ -51,6 +52,41 @@ for (const vp of [
   pending ? fail(`${pending} cards still pending`) : ok(`${states.length} cards settled (${states.filter((s) => s === 'absent').length} not exposed)`);
   const bits = await page.textContent('#m-bits');
   ok(`bits ${bits}, one in ${await page.textContent('#m-crowd')}`);
+
+  // Share card: a real PNG, built locally, regenerated from the filtered selection.
+  {
+    const png = async () => {
+      const [d] = await Promise.all([page.waitForEvent('download'), page.click('#card-download')]);
+      const buf = await readFile(await d.path());
+      const sig = buf.subarray(0, 8).toString('hex') === '89504e470d0a1a0a';
+      return { buf, sig, w: buf.readUInt32BE(16), h: buf.readUInt32BE(20), name: d.suggestedFilename() };
+    };
+    await page.waitForSelector('#card-preview[data-ready="1"]', { timeout: 15000 }).catch(() => fail('share card preview never became ready'));
+    const total = await page.$$eval('#card-fields input', (i) => i.length);
+    const on = await page.$$eval('#card-fields input:checked', (i) => i.length);
+    total >= 8 && on === total ? ok(`card checklist: ${total} fields, all on by default`) : fail(`card checklist: ${on}/${total} on`);
+    const unlabelled = await page.$$eval('#card-fields input', (els) => els.filter((e) => !e.labels.length || !e.getAttribute('aria-describedby')).length);
+    unlabelled ? fail(`${unlabelled} card switches lack a label or description`) : ok('card switches are labelled and described');
+    const a = await png();
+    const scale = Math.min(3, Math.max(2, Math.ceil(vp.deviceScaleFactor)));
+    a.sig && a.w === 1200 * scale && a.h === 630 * scale && a.name === 'kaaro-taken-card.png' ? ok(`card PNG is real: ${a.w}×${a.h}, ${(a.buf.length / 1024).toFixed(0)} kB`) : fail(`card PNG wrong: sig=${a.sig} ${a.w}×${a.h} ${a.name}`);
+    const before = await page.getAttribute('#card-preview', 'src');
+    await page.locator('#card-field-city').uncheck();
+    await page.locator('#card-field-battery').uncheck().catch(() => {});
+    await page.waitForFunction((src) => document.getElementById('card-preview').src !== src, before, { timeout: 10000 }).catch(() => fail('preview did not regenerate after a toggle'));
+    await page.waitForTimeout(400);
+    const status = await page.textContent('#card-status');
+    /withheld/.test(status) && !/ 0 withheld/.test(status) ? ok(`toggle regenerates the card (“${status.trim()}”)`) : fail(`status after toggle: ${status}`);
+    const b = await png();
+    b.sig && !b.buf.equals(a.buf) ? ok('PNG changed after hiding fields') : fail('PNG did not change after hiding fields');
+    await page.locator('#card-field-language').focus();
+    await page.keyboard.press('Space');
+    (await page.locator('#card-field-language').isChecked()) ? fail('Space did not toggle a switch') : ok('switches toggle from the keyboard (Space)');
+    await page.click('#card-all');
+    await page.waitForTimeout(500);
+    const back = await page.$$eval('#card-fields input:checked', (i) => i.length);
+    back === total ? ok('Show all restores every field') : fail(`Show all: ${back}/${total}`);
+  }
 
   if (SHOTS) {
     const shot = async (sel, name) => { const el = await page.$(sel); if (!el) return fail(`missing ${sel}`); await el.scrollIntoViewIfNeeded(); await page.waitForTimeout(900); await page.screenshot({ path: `${SHOTS}/${vp.name}-${name}.png` }); };

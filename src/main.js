@@ -20,7 +20,8 @@ import { initHero, setQuestions, setFact, setFileNo } from './ui/hero.js';
 import { initLive } from './ui/live.js';
 import { renderVerdict } from './ui/verdict.js';
 import { renderComputed, enableDownload, initPrint } from './ui/transparency.js';
-import { initShare } from './ui/share.js';
+import { initShare, baseUrl } from './ui/share.js';
+import { initShareCard } from './ui/share-card.js';
 import { createRail } from './ui/rail.js';
 
 const PER_SIGNAL_TIMEOUT = 4000;
@@ -36,6 +37,7 @@ meter.setTotal(SIGNALS.length);
 renderComputed(SIGNALS, GROUPS);
 initLive(tracker);
 initShare();
+const shareCard = initShareCard({ site: new URL(baseUrl()).host + new URL(baseUrl()).pathname.replace(/\/$/, '') });
 initPrint();
 const rail = createRail(GROUPS, document.getElementById('file'));
 
@@ -144,7 +146,15 @@ async function close() {
   tickerT.textContent = `File closed: ${entries.filter((e) => e.reading).length} answers in ${(performance.now() / 1000).toFixed(1)} s`;
   renderVerdict({ hash: finalHash, est: finalEst, entries, groups: GROUPS });
   enableDownload(buildReport);
+  shareCard.ready(buildProfile());
   announce(`File complete: ${entries.filter((e) => e.reading).length} answers, about ${finalEst.bits.toFixed(1)} bits of identifying information. ${finalEst.capped ? 'Your browser likely looks like nobody else.' : `Your browser looks like one in ${finalEst.oneIn < 1000 ? Math.round(finalEst.oneIn) : bigWords(finalEst.oneIn)}.`}`);
+}
+
+/** What the share card may draw from: exposed readings only, plus the full estimate. */
+function buildProfile() {
+  const readings = {};
+  for (const e of entries) if (e.reading) readings[e.signal.id] = { value: e.reading.value, display: e.reading.display };
+  return { readings, est: finalEst, hash: finalHash, answered: entries.filter((e) => e.reading).length, total: SIGNALS.length, at: new Date() };
 }
 
 function buildReport() {

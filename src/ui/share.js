@@ -6,6 +6,9 @@
  *     loaded only when the QR button is first pressed
  *   - optional personalised link: ?from=<name> (sender-chosen text only)
  * Nothing about the visitor's browser is ever put in the link.
+ * (The separate "Your card" PNG, src/ui/share-card.js, is the only place visitor
+ * data can leave the tab, and only as an image the visitor builds, previews,
+ * filters and sends themselves.)
  */
 import { h, s, icon } from '../lib/util.js';
 import { cleanName } from './hero.js';
@@ -13,7 +16,7 @@ import { cleanName } from './hero.js';
 const TITLE = 'taken. — what your browser gave away';
 const TEXT = 'A web page read 40+ things about my browser without asking, then showed me the file. See what yours gives away.';
 
-function baseUrl() {
+export function baseUrl() {
   const canonical = document.querySelector('meta[property="og:url"]')?.content;
   // Use the live origin for previews (Netlify, local) and the canonical one otherwise.
   const here = new URL('./', location.href);
