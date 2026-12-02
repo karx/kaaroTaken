@@ -19,6 +19,7 @@ export default [
     weight: 2,
     enables: ['tracking', 'inference'],
     explain: 'How much disk this site may use. It scales with your free disk space, and private windows get a smaller, tell-tale quota.',
+    how: 'navigator.storage.estimate() and persisted()',
     async collect() {
       if (!navigator.storage?.estimate) return undefined;
       const e = await withTimeout(navigator.storage.estimate(), 1500, null);
@@ -40,6 +41,7 @@ export default [
     weight: 1,
     enables: ['tracking'],
     explain: 'Which storage mechanisms are open to this page, and whether the shape of the quota looks like a private window. We read them; we write nothing.',
+    how: 'Feature checks on localStorage, sessionStorage, indexedDB and caches, plus storage.estimate(). Nothing is written',
     async collect() {
       const ls = attempt(() => !!window.localStorage && typeof localStorage.length === 'number', false);
       const ss = attempt(() => !!window.sessionStorage && typeof sessionStorage.length === 'number', false);
@@ -67,6 +69,7 @@ export default [
     weight: 2,
     enables: ['tracking', 'profiling'],
     explain: 'Whether you have already allowed or blocked location, camera, notifications and more for this site — plus which permissions your browser even knows about.',
+    how: `navigator.permissions.query for ${PERMS.length} names. A query never prompts`,
     async collect() {
       if (!navigator.permissions?.query) return undefined;
       const out = {};
@@ -91,6 +94,7 @@ export default [
     weight: 2,
     enables: ['tracking', 'inference', 'profiling'],
     explain: 'How many cameras, microphones and audio outputs you have, readable without permission. A podcast mic and a capture card make you rare.',
+    how: 'navigator.mediaDevices.enumerateDevices(). Counts need no permission; names do',
     async collect() {
       if (!navigator.mediaDevices?.enumerateDevices) return undefined;
       const list = await withTimeout(navigator.mediaDevices.enumerateDevices(), 1500, null);
