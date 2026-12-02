@@ -57,7 +57,7 @@ export function buildExhibits(root, indexRoot, groups, signals) {
       const valueEl = h('p', { class: 'card__value k-mono redact' }, '█'.repeat(10 + (s.label.length % 9)));
       const noteEl = h('p', { class: 'card__note' });
       const bitsWrap = h('span', { class: 'bits' }, h('span', { class: 'bits__n k-mono' }, '…'));
-      const card = h('article', { class: 'card', role: 'listitem', id: `sig-${s.id.replace(/\./g, '-')}`, dataset: { state: 'pending' }, 'aria-busy': 'true' },
+      const card = h('div', { class: 'card', role: 'listitem', id: `sig-${s.id.replace(/\./g, '-')}`, dataset: { state: 'pending' }, 'aria-busy': 'true' },
         h('header', { class: 'card__head' }, h('h4', { class: 'card__label' }, s.label), bitsWrap),
         valueEl,
         noteEl,
