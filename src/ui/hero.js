@@ -1,10 +1,6 @@
 /**
- * Hero: live age counter, question counter, the three "first findings"
- * and the optional personalised line from a shared link (?from=).
+ * Hero: live age counter, question counter and the file number.
  */
-import { h } from '../lib/util.js';
-import { unredact } from './reveal.js';
-
 /** Clean a sender-supplied name: text only, no control or bidi characters. */
 export function cleanName(v) {
   return String(v || '')
@@ -21,13 +17,6 @@ export function initHero(t0) {
   opened.dateTime = now.toISOString();
   opened.textContent = now.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
 
-  const from = cleanName(new URLSearchParams(location.search).get('from'));
-  if (from) {
-    const line = document.getElementById('from-line');
-    line.textContent = `${from} opened their file and thought you should see yours.`;
-    line.hidden = false;
-  }
-
   const tick = () => {
     const s = (performance.now() - t0) / 1000;
     age.textContent = s < 100 ? s.toFixed(1) : Math.round(s).toLocaleString();
@@ -38,17 +27,6 @@ export function initHero(t0) {
 
 export function setQuestions(n) {
   document.getElementById('q-count').textContent = String(n);
-}
-
-/** Reveal one first finding. `sub` is an optional quieter second line. */
-export function setFact(name, text, sub) {
-  const li = document.querySelector(`.hero__fact[data-fact="${name}"] .hero__fact-v`);
-  if (!li || li.dataset.done) return;
-  li.dataset.done = '1';
-  li.classList.remove('redact');
-  unredact(li, text, 640).then(() => {
-    if (sub) li.after(h('span', { class: 'hero__fact-sub k-mono' }, sub));
-  });
 }
 
 export function setFileNo(hash) {

@@ -73,24 +73,13 @@
 
   <main id="top">
     <section class="hero" aria-labelledby="hero-title">
-      <p class="k-eyebrow hero__kicker">Case file, opened just now. <span class="hero__file" id="file-no">assembling…</span><time id="opened-at" class="k-sr"></time></p>
+      <p class="k-eyebrow hero__kicker">Case file. <span class="hero__file" id="file-no">assembling…</span><time id="opened-at" class="k-sr"></time></p>
       <h1 id="hero-title" class="hero__title">Your browser just gave you away.</h1>
-      <p class="hero__lede">You arrived <span class="hero__age"><span id="age">0.0</span>&#8239;seconds</span> ago, long enough to be fingerprinted. Your browser has already answered <strong class="hero__count"><span id="q-count">0</span> questions</strong> about you. Nobody asked you. Nothing prompted you. Ad networks read the same answers on most of the pages you visit. This page shows you every answer, then forgets them.</p>
-      <p class="hero__from" id="from-line" hidden></p>
-      <div class="hero__cta">
-        <div class="hero__actions">
-          <a class="k-btn k-btn--accent" id="hero-cta" href="#file"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg><span>Open the file</span></a>
-          <a class="k-btn" href="#transparency"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg>How this stays private</a>
-        </div>
-        <p class="hero__trust"><strong>Nothing leaves this tab: no cookies, no analytics, no server.</strong> You can check: open the network tab.</p>
+      <p class="hero__lede">You arrived <span class="hero__age"><span id="age">0.0</span>&#8239;s</span> ago. It has already answered <strong class="hero__count"><span id="q-count">0</span> questions</strong>. Nothing leaves this tab.</p>
+      <div class="hero__actions">
+        <a class="k-btn k-btn--accent" id="hero-cta" href="#file"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-arrow"/></svg><span>Open the file</span></a>
+        <a class="hero__private" href="#transparency">How this stays private</a>
       </div>
-      <ol class="hero__facts" id="facts" aria-label="First findings" aria-live="polite">
-        <li class="hero__fact" data-fact="gpu"><span class="k-eyebrow">Your machine</span><span class="hero__fact-v redact">████████████████</span></li>
-        <li class="hero__fact" data-fact="clock"><span class="k-eyebrow">Your clock</span><span class="hero__fact-v redact">██████████</span></li>
-        <li class="hero__fact" data-fact="screen"><span class="k-eyebrow">Your screen</span><span class="hero__fact-v redact">█████████████</span></li>
-      </ol>
-      <p class="hero__key"><span class="k-eyebrow">Bits</span> Each bit halves the crowd you hide in. The counter up top is adding them.</p>
-      <p class="hero__reading k-mono" id="reading" data-phase="idle"><span class="hero__reading-sw" aria-hidden="true"></span><span id="reading-t">Opening the file…</span></p>
     </section>
 
     <noscript>
@@ -104,7 +93,8 @@
       <header class="section-head">
         <p class="k-eyebrow">The file</p>
         <h2 id="file-title" class="section-title">Ten exhibits. Assembled while you read the last paragraph.</h2>
-        <p class="section-lede">Each card is one question your browser answered. <span class="k-legend k-legend--hi">High</span>, <span class="k-legend k-legend--mid">medium</span> and <span class="k-legend k-legend--lo">low</span> mark how much that answer narrows you down, in bits.</p>
+        <p class="section-lede">Each card is one question your browser answered. Each bit halves the crowd you hide in. <span class="k-legend k-legend--hi">High</span>, <span class="k-legend k-legend--mid">medium</span> and <span class="k-legend k-legend--lo">low</span> mark how much that answer narrows you down, in bits.</p>
+        <p class="hero__reading k-mono" id="reading" data-phase="idle"><span class="hero__reading-sw" aria-hidden="true"></span><span id="reading-t">Opening the file…</span></p>
         <ol class="exhibit-index" id="exhibit-index" aria-label="Exhibits"></ol>
       </header>
       <div id="exhibits"></div>

@@ -18,19 +18,17 @@
   .k-meter__crowd { display: none !important; } /* the verdict is one tap away; the bar has no room */
 }
 
-/* ── hero ────────────────────────────────────────────────────────────── */
+/* ── hero: short kicker, one line, one orange action ─────────────────── */
 .hero__title { max-width: 20ch; }
 .hero__age { font: 600 0.95em/1 var(--k-font); letter-spacing: -0.02em; color: var(--k-data); }
-.hero__cta { display: grid; gap: var(--k-s3); }
-.hero__trust {
-  max-width: 58ch; padding-left: var(--k-s3); border-left: 2px solid var(--k-geo);
-  font: 400 var(--k-fs-md)/1.5 var(--k-font); color: var(--k-body);
+.hero__lede { max-width: 36ch; }
+.hero__private {
+  position: relative; display: inline-flex; align-items: center; min-height: var(--k-tap);
+  color: var(--k-dim-text); text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px;
 }
-.hero__trust strong { font-weight: 600; }
-.hero__key { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--k-s2); max-width: 1040px; font: 400 var(--k-fs-sm)/1.5 var(--k-font); color: var(--k-dim-text); }
+.hero__private:hover { color: var(--k-accent); }
 @media (max-width: 720px) {
   .hero { gap: var(--k-s5); }
-  .hero__trust { font-size: var(--k-fs-sm); }
 }
 
 /* ── mobile exhibit strip: 01–10 in one slim row ─────────────────────── */
