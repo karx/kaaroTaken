@@ -51,3 +51,7 @@ SHOTS=/tmp/shots node tests/smoke.mjs                     # attach desktop + mob
 ```
 
 Lighthouse accessibility and best practices should stay at 100. SEO scores low by design (noindex).
+
+## Drift code (`src/lib/drift.js`, `src/ui/drift.js`)
+
+"Copy fingerprint" produces `KT1.<registry>.<overall>.<per-signal hashes>.<check>`: hashes only, never a raw value, label or id. Comparing happens in the tab. Don't put the code in a URL, storage or a request. If you add or reorder signals the registry digest changes and old codes are refused on purpose. Tests: `node --test tests/drift.test.mjs` and `node tests/drift.smoke.mjs` (needs the local server).
