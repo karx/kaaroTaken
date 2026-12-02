@@ -1,20 +1,39 @@
 // Unit tests for the Cheater reveal plan (pure geometry, no DOM): node --test tests/reveal.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { pickReveal, mergeLines, planBars, REVEALS, DEFAULT_REVEAL, MAX_BARS } from '../src/ui/reveal-plan.js';
+import { pickReveal, mergeLines, planBars, REVEALS, MAX_BARS } from '../src/ui/reveal-plan.js';
 
 const box = (left, top, width, height) => ({ left, top, width, height });
 
-test('pickReveal: redact | flip, default redact, unknown values fall back', () => {
+test('pickReveal: ?reveal=redact|flip forces that one', () => {
   assert.deepEqual(REVEALS, ['redact', 'flip']);
-  assert.equal(DEFAULT_REVEAL, 'redact');
-  assert.equal(pickReveal(''), 'redact');
-  assert.equal(pickReveal('?cheater=1'), 'redact');
-  assert.equal(pickReveal('?reveal=flip'), 'flip');
-  assert.equal(pickReveal('?cheater=1&reveal=FLIP'), 'flip');
-  assert.equal(pickReveal('?reveal=redact'), 'redact');
-  assert.equal(pickReveal('?reveal=sideways'), 'redact');
-  assert.equal(pickReveal('?reveal='), 'redact');
+  assert.deepEqual(pickReveal('?reveal=flip'), { reveal: 'flip', forced: true });
+  assert.deepEqual(pickReveal('?cheater=1&reveal=FLIP'), { reveal: 'flip', forced: true });
+  assert.deepEqual(pickReveal('?reveal=redact'), { reveal: 'redact', forced: true });
+});
+
+test('pickReveal: missing or invalid ?reveal falls back to random (rng decides)', () => {
+  const redact = (s) => pickReveal(s, () => 0);
+  const flip = (s) => pickReveal(s, () => 0.5);
+  for (const s of ['', '?cheater=1', '?reveal=', '?reveal=sideways', '?reveal=unicorn', '?other=1']) {
+    assert.deepEqual(redact(s), { reveal: 'redact', forced: false }, s);
+    assert.deepEqual(flip(s), { reveal: 'flip', forced: false }, s);
+  }
+  assert.equal(pickReveal('', () => 0.499999).reveal, 'redact');
+  assert.equal(pickReveal('', () => 0.5).reveal, 'flip');
+});
+
+test('pickReveal: a real random run lands on both reveals, roughly evenly', () => {
+  const n = 400;
+  const counts = { redact: 0, flip: 0 };
+  for (let i = 0; i < n; i++) {
+    const p = pickReveal('');
+    assert.equal(p.forced, false);
+    assert.ok(REVEALS.includes(p.reveal), p.reveal);
+    counts[p.reveal]++;
+  }
+  // 50/50 binomial: P(one side < 30%) of 400 is vanishingly small if the source is fair.
+  assert.ok(counts.redact >= 0.3 * n && counts.flip >= 0.3 * n, `lopsided: ${JSON.stringify(counts)}`);
 });
 
 test('mergeLines: boxes on one line join, separate lines stay apart, empty boxes drop', () => {

@@ -1,7 +1,8 @@
 /**
  * Pure helpers for the Cheater reveals. No DOM, so they unit-test under node.
  *
- *   pickReveal('?reveal=flip')   -> 'flip'   (default 'redact'; unknown values fall back)
+ *   pickReveal('?reveal=flip')   -> { reveal: 'flip', forced: true }
+ *   pickReveal('')               -> { reveal: 'redact'|'flip', forced: false }  50/50, in memory only
  *   mergeLines(rects)            -> one rect per visual line (neighbouring text boxes joined)
  *   planBars(lines, opts)        -> [{ x, y, w, h, dx, dy, gs, gy, i, c }] what the redaction bars need
  *                                   to peel off and then gather onto the stamp bar
@@ -10,17 +11,34 @@
  * then animated with transform and opacity only.
  */
 export const REVEALS = ['redact', 'flip'];
-export const DEFAULT_REVEAL = 'redact';
 export const MAX_BARS = 56;
 const MIN_W = 18;
 const MIN_H = 8;
 const STRIP_H = 8;
 
-export function pickReveal(search = '') {
+/**
+ * Choose which reveal to play.
+ *   ?reveal=redact|flip  forces that one (`forced: true`).
+ *   no param, or an unknown value, picks redact or flip at random (`forced: false`).
+ * The choice is in memory only (no storage). `rng` is a 0..1 function, injected in tests;
+ * in the page we use crypto.getRandomValues, or Math.random if that isn't there.
+ */
+export function pickReveal(search = '', rng) {
   let v = '';
   try { v = new URLSearchParams(search).get('reveal') || ''; } catch { /* not a query string */ }
-  v = v.toLowerCase();
-  return REVEALS.includes(v) ? v : DEFAULT_REVEAL;
+  v = String(v).toLowerCase();
+  if (REVEALS.includes(v)) return { reveal: v, forced: true };
+  const r = typeof rng === 'function' ? rng() : random01();
+  return { reveal: r < 0.5 ? 'redact' : 'flip', forced: false };
+}
+
+function random01() {
+  if (typeof crypto !== 'undefined' && typeof crypto.getRandomValues === 'function') {
+    const buf = new Uint32Array(1);
+    crypto.getRandomValues(buf);
+    return buf[0] / 0x100000000;
+  }
+  return Math.random();
 }
 
 /** Join boxes that sit on the same line (same top ±3px, touching or overlapping horizontally). */

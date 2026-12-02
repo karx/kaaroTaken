@@ -174,9 +174,9 @@ for (const vp of [
   await ctx.close();
 }
 // ── Cheater overlay (spike): both reveals × both motion modes (forced trigger), then a simulated real detection ──
-// ?reveal=redact|flip picks the reveal; no param (or an unknown one) falls back to the default, redact.
+// ?reveal=redact|flip forces that reveal; no param (or an unknown one) picks one at random.
 const MOVES = new Set(['transform', 'translate', 'rotate', 'scale']);
-for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', 'redact'], ['sideways', 'redact']]) {
+for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', null], ['sideways', null]]) {
   for (const motion of ['no-preference', 'reduce']) {
     if (!['redact', 'flip'].includes(reveal) && motion === 'reduce') continue; // fallback cases: one mode is enough
     const calm = motion === 'reduce';
@@ -192,7 +192,20 @@ for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', 'reda
     await page.waitForSelector('#cheater', { timeout: 10000 }).catch(() => fail('overlay never appeared with ?cheater=1'));
     const attrs = await page.$eval('#cheater', (e) => ({ role: e.getAttribute('role'), modal: e.getAttribute('aria-modal'), motion: e.dataset.motion, reveal: e.dataset.reveal, labelled: !!document.getElementById(e.getAttribute('aria-labelledby')), described: !!document.getElementById(e.getAttribute('aria-describedby')) }));
     attrs.role === 'dialog' && attrs.modal === 'true' && attrs.labelled && attrs.described ? ok('overlay is a labelled, described modal dialog') : fail(`dialog attrs: ${JSON.stringify(attrs)}`);
-    attrs.reveal === want ? ok(`data-reveal=${attrs.reveal}`) : fail(`data-reveal=${attrs.reveal}, wanted ${want}`);
+    const expectedForced = want !== null;
+    if (want) attrs.reveal === want ? ok(`data-reveal=${attrs.reveal} (forced)`) : fail(`data-reveal=${attrs.reveal}, wanted ${want}`);
+    else (attrs.reveal === 'redact' || attrs.reveal === 'flip') ? ok(`data-reveal=${attrs.reveal} (random)`) : fail(`data-reveal=${attrs.reveal}, wanted redact or flip`);
+    const picked = await page.evaluate(() => {
+      const r = window.kaaroTaken.report();
+      const ev = (r.events || []).filter((e) => e.ns === 'cheater' && e.msg === 'shown').pop();
+      return { cheater: r.cheater, ev: ev?.data || null };
+    });
+    picked.cheater && picked.cheater.reveal === attrs.reveal && picked.cheater.forced === expectedForced
+      ? ok(`report().cheater: ${JSON.stringify(picked.cheater)}`)
+      : fail(`report().cheater: ${JSON.stringify(picked.cheater)}, overlay ${attrs.reveal}, forced should be ${expectedForced}`);
+    picked.ev && picked.ev.reveal === attrs.reveal && picked.ev.forced === expectedForced
+      ? ok(`logger: shown ${picked.ev.reveal}, forced=${picked.ev.forced}`)
+      : fail(`logger shown event: ${JSON.stringify(picked.ev)}`);
     attrs.motion === (calm ? 'calm' : 'full') ? ok(`data-motion=${attrs.motion}`) : fail(`data-motion=${attrs.motion}`);
     const signal = await page.textContent('#cheater-signal');
     /^Signal: /.test(signal) ? ok(`signal line: “${signal.trim()}”`) : fail(`signal line: ${signal}`);
@@ -211,12 +224,12 @@ for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', 'reda
     anim.infinite === 0 ? ok('no infinite loops') : fail(`${anim.infinite} infinite animations`);
     const moves = anim.props.some((k) => MOVES.has(k));
     if (calm) moves ? fail(`reduced motion still moves: ${JSON.stringify(anim)}`) : ok('reduced smooth motion: crossfades only (no transform in any keyframe)');
-    else moves && anim.names.some((n) => (want === 'flip' ? /cheater-flip/ : /cheater-rbar/).test(n)) ? ok(`motion allowed: ${anim.names.filter((n) => /flip|rbar/.test(n)).join(', ')} running`) : fail(`full-motion animation missing: ${JSON.stringify(anim)}`);
-    if (want === 'redact') {
+    else moves && anim.names.some((n) => (attrs.reveal === 'flip' ? /cheater-flip/ : /cheater-rbar/).test(n)) ? ok(`motion allowed: ${anim.names.filter((n) => /flip|rbar/.test(n)).join(', ')} running`) : fail(`full-motion animation missing: ${JSON.stringify(anim)}`);
+    if (attrs.reveal === 'redact') {
       const r = await page.evaluate(() => ({ bars: document.querySelectorAll('.rbar').length, stamp: document.querySelector('.cheater__stamp')?.textContent, inView: [...document.querySelectorAll('.rbar')].every((b) => { const r = b.getBoundingClientRect(); return r.right > 0 && r.left < innerWidth && r.bottom > 0 && r.top < innerHeight; }) }));
       r.bars >= 1 && r.bars <= 56 && r.inView ? ok(`${r.bars} redaction bars laid over on-screen text`) : fail(`bars: ${JSON.stringify(r)}`);
       /^Subject is inspecting the file\.$/.test(r.stamp || '') ? ok('one stamp bar: “Subject is inspecting the file.”') : fail(`stamp: ${r.stamp}`);
-    } else {
+    } else if (attrs.reveal === 'flip') {
       const r = await page.evaluate(() => ({ title: document.getElementById('cheater-title').textContent, no: document.querySelector('.cheater__back .exhibit__no')?.textContent, cards: document.querySelectorAll('.cheater__back .card').length, raw: document.querySelector('.cheater__back .card__raw pre')?.textContent || '', backface: getComputedStyle(document.querySelector('.cheater__face--front')).backfaceVisibility, front: document.querySelector('.cheater__face--front').inert, copy: !!document.querySelector('.cheater__back #cheater-copy'), close: document.querySelector('.cheater__back #cheater-close')?.textContent }));
       r.no === 'Exhibit 0' && /You, looking/.test(r.title) && r.cards >= 1 && /via/.test(r.raw) && r.copy ? ok(`back face: ${r.no}, “${r.title}”, ${r.cards} signal card(s) with raw measurement, Copy diagnostics`) : fail(`back face: ${JSON.stringify(r)}`);
       r.backface === 'hidden' && r.front ? ok('front face is backface-hidden and inert') : fail(`front face: ${JSON.stringify(r)}`);
@@ -238,7 +251,7 @@ for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', 'reda
       moved ? fail('still animating transform after live calm') : ok('after the live switch nothing moves (transform-free crossfades)');
     }
     await page.click('#cheater .cheater__why summary');
-    /Window size delta|Forced/.test(await page.textContent('#cheater .cheater__why')) || want === 'flip' ? ok('“How we know” opens') : fail('How we know is empty');
+    /Window size delta|Forced/.test(await page.textContent('#cheater .cheater__why')) || attrs.reveal === 'flip' ? ok('“How we know” opens') : fail('How we know is empty');
     await page.keyboard.press('Escape');
     const gone = await page.waitForFunction(() => !document.getElementById('cheater'), { timeout: 3000 }).then(() => true).catch(() => false);
     gone && !(await page.evaluate(() => document.querySelector('main').inert)) ? ok('Esc dismisses (after the leave animation) and un-inerts the page') : fail('Esc did not dismiss');
@@ -247,10 +260,11 @@ for (const [reveal, want] of [['redact', 'redact'], ['flip', 'flip'], ['', 'reda
     // the dismiss button path
     const page2 = await ctx.newPage();
     await page2.goto(BASE + qs); await page2.waitForSelector('#cheater');
-    await page2.click('#cheater-close');
-    if (want === 'flip' && !calm) {
-      const rev = await page2.evaluate(() => getComputedStyle(document.querySelector('.cheater__leaf')).animationName);
+    if (attrs.reveal === 'flip' && !calm) {
+      const rev = await page2.evaluate(() => { document.getElementById('cheater-close').click(); const leaf = document.querySelector('.cheater__leaf'); return leaf ? getComputedStyle(leaf).animationName : 'missing'; });
       rev === 'cheater-flip-back' ? ok('dismiss reverses the flip (cheater-flip-back)') : fail(`leave animation: ${rev}`);
+    } else {
+      await page2.click('#cheater-close');
     }
     const gone2 = await page2.waitForFunction(() => !document.getElementById('cheater'), { timeout: 3000 }).then(() => true).catch(() => false);
     gone2 ? ok('button dismisses (after the leave animation)') : fail('button did not dismiss');

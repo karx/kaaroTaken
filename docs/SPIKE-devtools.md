@@ -15,17 +15,17 @@ Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS
 
 The overlay is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses after the leave animation, a polite `aria-live` line announces the reveal). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage. The whole viewport takes part, and the page never gets a generated mascot: both reveals are made of things the site already uses.
 
-### Choosing a reveal: `?reveal=redact|flip`
+### Choosing a reveal: random, or `?reveal=redact|flip`
 
-| | `redact` (**default**) · Concept 2, "Redaction reversed" | `flip` · Concept 3, "The file flips to your side" |
+| | `redact` · Concept 2, "Redaction reversed" | `flip` · Concept 3, "The file flips to your side" |
 | --- | --- | --- |
 | What happens | Every redaction bar on the page slides off at once, so for a moment you see what is under them. They then re-cover and **reconverge into ONE bar** across the centre, stamped **SUBJECT IS INSPECTING THE FILE.** The card (signal line, *Copy diagnostics*, dismiss) resolves under it. | The dossier turns 180° about a vertical axis (`perspective`, `rotateY`, `backface-visibility`) like a folder handed back across a desk. The back is **Exhibit 0: "You, looking."**, styled like the other exhibit cards, listing every DevTools signal that fired with its raw measurement, plus *Copy diagnostics*. *Flip it back* reverses the turn. |
 | Built from | The site's own marker-bar language (`.ink`, `k-unredact`): bars in the text's own colour, peeling right-edge first. Measured once from the live page (Range line boxes of headlines, facts and card values that are on screen, max 56 bars) | A static, inert, id-free copy of the dossier on the front of a viewport-sized leaf (same width, same scroll offset, sticky bars still work), and an Exhibit card on the back |
 | Cost | ~20–30 ms of main-thread work once at mount (measure + build). Nothing is cloned. | ~50–65 ms once at mount (clone of the page). 3D compositing for 1.5 s |
 | Failure mode | If nothing redactable is on screen there are no bars; the stamp still arrives | A very long page makes the clone heavier; custom properties set through the CSSOM are re-applied to the clone because CSP forbids `style=""` |
-| Unknown / missing `?reveal=` | falls back to `redact` | |
+| Unknown / missing `?reveal=` | **picks one of the two at random** (50/50, `crypto.getRandomValues`, in memory only). `?reveal=redact|flip` still forces that one. |
 
-**Recommendation: keep `redact` as the default and ship `flip` as the opt-in (`?reveal=flip`).** Redact is the one that is *about* the page: it uses the site's own vocabulary, shows the visitor something they came for (what is under the bars) and lands the joke in a single line. It is also the cheaper and safer build: no DOM clone, no 3D context, a faster path to a usable card (≈ 2.8 s against ≈ 2 s for flip, but with a payoff in the middle), and the reduced-motion version is a faithful crossfade of the same idea. Flip is the more theatrical, and its back face is more *useful* (it shows the raw measurements as an exhibit), but it duplicates the whole page into the overlay and is the one that would suffer on a low-end phone or a very long dossier. If you prefer drama over weight, switch `DEFAULT_REVEAL` in `src/ui/reveal-plan.js`.
+**Default: pick one at random each time the overlay opens.** Both reveals stay in play, so a reload can show the other one. The choice is in memory only (no storage) and is logged (`[kaaroTaken] cheater shown { reveal, forced }`) and included in `kaaroTaken.report().cheater`. `?reveal=redact|flip` still forces one, for tests and for anyone who wants a specific one. Reduced motion uses the matching calm variant of whichever was picked. Redact is the cheaper build (no DOM clone, no 3D); flip's back face is the more useful one (raw measurements as an exhibit). To pin a single default later, change `pickReveal` in `src/ui/reveal-plan.js`.
 
 Renders: `docs/spike-devtools/*.jpg` (contact sheets of the stills from the headless run, 1440×900).
 
@@ -170,7 +170,7 @@ Everything is namespaced `[kaaroTaken] <namespace> <message> {data}` and stays i
 
 - **Quiet by default**: one banner line on load. All events are still kept in an in-memory ring buffer (last 1,000).
 - **Verbose**: load with `?debug=1`, or run `kaaroTaken.debug(true)` in the console.
-- **`kaaroTaken.report()`** returns the JSON report (an object; `JSON.stringify(kaaroTaken.report(), null, 2)` to paste). **`await kaaroTaken.copyReport()`** copies it to the clipboard. The overlay has a *Copy diagnostics* button that does the same. Other helpers: `kaaroTaken.log()` (recent events), `kaaroTaken.devtools.snapshot()` (heuristics right now), `kaaroTaken.devtools.simulate('forced')`.
+- **`kaaroTaken.report()`** returns the JSON report (an object; `JSON.stringify(kaaroTaken.report(), null, 2)` to paste). It includes `cheater: { reveal, forced, motion }` once the overlay has been shown (or `null` before that). **`await kaaroTaken.copyReport()`** copies it to the clipboard. The overlay has a *Copy diagnostics* button that does the same. Other helpers: `kaaroTaken.log()` (recent events), `kaaroTaken.devtools.snapshot()` (heuristics right now), `kaaroTaken.devtools.simulate('forced')`.
 - **Namespaces**: `boot`, `signals` (each signal: status, ms, error if it failed), `score` (estimate computation at file close, per exhibit), `share` (snapshot render timings: fonts / SVG / PNG ms, size, rows, withheld, `signed` as a boolean, never the name), `devtools` (raw measurements on every state change, samples every 5 s), `cheater`, `diagnostics`, `log`.
 - **Privacy of the report**: it contains readings from the visitor's own browser (that's the point), a 16-character fingerprint prefix, never the full hash and **never the snapshot signature name**. The notice inside the report says so. Nothing is posted anywhere; there is no endpoint.
 - The logger uses `console.log/info/debug` only, never `warn`/`error`, so the smoke test can still assert a clean console.

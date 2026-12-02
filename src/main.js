@@ -27,13 +27,13 @@ import { initDrift } from './ui/drift.js';
 import { log, timer, record, records, entries as logEntries, banner, setDebug, isDebug } from './lib/log.js';
 import { buildDiagnostics } from './lib/diagnostics.js';
 import { createDetector } from './devtools/detect.js';
-import { showCheater } from './ui/cheater.js';
+import { showCheater, lastCheater } from './ui/cheater.js';
 import { pickReveal } from './ui/reveal-plan.js';
 
 const VERSION = 'v1';
 const params = new URLSearchParams(location.search);
 banner();
-log('boot', 'page start', { version: VERSION, debug: isDebug(), cheaterForced: params.get('cheater') === '1', reveal: pickReveal(location.search) });
+log('boot', 'page start', { version: VERSION, debug: isDebug(), cheaterForced: params.get('cheater') === '1', revealParam: params.get('reveal') || null });
 
 const PER_SIGNAL_TIMEOUT = 4000;
 const PACE_MS = reducedMotion() ? 0 : 70;
@@ -219,7 +219,7 @@ function diagnostics() {
       reducedMotion: reducedMotion(), touch: navigator.maxTouchPoints, webdriver: navigator.webdriver === true,
     },
     signals: [...sigStats.values()], estimate: finalEst, hash: finalHash, closedAtMs, card: records('card'),
-    devtools: detector.snapshot(), events: logEntries(300), debug: isDebug(),
+    devtools: detector.snapshot(), cheater: lastCheater(), events: logEntries(300), debug: isDebug(),
   });
 }
 
@@ -233,7 +233,7 @@ async function copyReport() {
 const detector = createDetector({
   debuggerProbe: params.get('detect')?.split(',').includes('debugger'),
   tableProbe: params.get('detect')?.split(',').includes('table'),
-  onChange(state) { if (state.opened) showCheater({ state, getReport: copyReport, reveal: pickReveal(location.search) }); },
+  onChange(state) { if (state.opened) showCheater({ state, getReport: copyReport, ...pickReveal(location.search) }); },
 });
 detector.start();
 if (params.get('cheater') === '1') setTimeout(() => detector.simulate('forced'), 700);

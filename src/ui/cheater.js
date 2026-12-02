@@ -1,8 +1,9 @@
 /**
  * The "Cheater" overlay: shown once per page load when something suggests the
  * visitor opened DevTools (src/devtools/detect.js), or when forced with
- * ?cheater=1 for testing. Two full-page reveals, chosen with ?reveal=redact|flip
- * (default redact, see docs/SPIKE-devtools.md):
+ * ?cheater=1 for testing. Two full-page reveals. With no ?reveal param (or an
+ * unknown value) one of them is picked at random, 50/50, in memory only; ?reveal=redact|flip
+ * forces that one (see docs/SPIKE-devtools.md):
  *
  *   redact  every redaction bar on the page peels off at once, then they gather
  *           into ONE bar stamped "Subject is inspecting the file."; the card resolves under it.
@@ -113,10 +114,16 @@ function clonePage(sources) {
   return body;
 }
 
-export function showCheater({ state, getReport, reveal }) {
+let lastPick = null; // { reveal, forced, motion } — for report(); in memory only
+
+export function showCheater({ state, getReport, reveal, forced }) {
   if (shown) { log('cheater', 'already shown this page load, not showing again'); return false; }
   shown = true;
-  const kind = reveal || pickReveal(typeof location !== 'undefined' ? location.search : '');
+  const picked = (reveal === 'redact' || reveal === 'flip')
+    ? { reveal, forced: forced === true || forced === false ? !!forced : true }
+    : pickReveal(typeof location !== 'undefined' ? location.search : '');
+  const kind = picked.reveal;
+  const wasForced = picked.forced;
   const mq = typeof matchMedia === 'function' ? matchMedia(MQ) : { matches: reducedMotion(), addEventListener() {}, removeEventListener() {} };
   const { line, fired } = describeSignals(state);
   const returnTo = document.activeElement;
@@ -258,9 +265,11 @@ export function showCheater({ state, getReport, reveal }) {
     try { await getReport(); status.textContent = 'Copied. It stays on your device until you paste it.'; } catch { status.textContent = 'Couldn’t copy. Run kaaroTaken.report() in the console.'; }
   });
   open = { dismiss };
-  log('cheater', 'shown', { reveal: kind, motion: root.dataset.motion, bars, signals: fired.map((r) => r.id), score: state.score, line });
+  lastPick = { reveal: kind, forced: wasForced, motion: root.dataset.motion };
+  log('cheater', 'shown', { reveal: kind, forced: wasForced, motion: root.dataset.motion, bars, signals: fired.map((r) => r.id), score: state.score, line });
   return true;
 }
 
 export const cheaterOpen = () => !!open;
-export const _resetCheater = () => { shown = false; open?.dismiss('reset'); };
+export const lastCheater = () => lastPick;
+export const _resetCheater = () => { shown = false; lastPick = null; open?.dismiss('reset'); };
