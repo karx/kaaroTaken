@@ -35,6 +35,7 @@
   <link rel="stylesheet" href="styles/tokens.css">
   <link rel="stylesheet" href="styles/base.css">
   <link rel="stylesheet" href="styles/dossier.css">
+  <link rel="stylesheet" href="styles/print.css" media="print">
   <script type="module" src="src/main.js"></script>
 </head>
 <body>
@@ -43,6 +44,7 @@
     <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1"/></symbol>
     <symbol id="i-qr" viewBox="0 0 24 24"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h3v3h-3zM18 18h3v3h-3zM14 20h2M20 14v2"/></symbol>
     <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="i-print" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H3v-8h18v8h-3M6 14h12v7H6z"/></symbol>
     <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12l5 5L20 6"/></symbol>
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M12 4v16M5 13l7 7 7-7"/></symbol>
     <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><path d="M12 9a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"/></symbol>
@@ -176,6 +178,7 @@
             <li>In Application → Storage, cookies and local storage for this site are empty.</li>
           </ol>
           <button class="k-btn k-btn--accent" id="download-btn" type="button" disabled><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Download my file (JSON)</button>
+          <button class="k-btn" id="print-btn" type="button"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-print"/></svg>Print the case file</button>
           <p class="verify__note">The download is built in your browser from what you see on this page. It doesn’t touch a server.</p>
         </div>
       </div>
@@ -199,7 +202,7 @@
           <p class="share__hint">Adds “<span id="from-preview">Someone</span> thought you should see this” to their page. Only the name you type goes into the link.</p>
           <div class="share__actions">
             <button class="k-btn k-btn--accent" id="share-btn" type="button"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Share</button>
-            <button class="k-btn" id="copy-btn" type="button"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-link"/></svg><span>Copy link</span></button>
+            <button class="k-btn" id="copy-btn" type="button" data-copy="Copy link"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-link"/></svg><span>Copy link</span></button>
             <button class="k-btn" id="qr-btn" type="button" aria-expanded="false" aria-controls="qr-panel"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>QR code</button>
           </div>
           <div class="share__qr" id="qr-panel" hidden></div>

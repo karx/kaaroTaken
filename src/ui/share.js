@@ -7,7 +7,7 @@
  *   - optional personalised link: ?from=<name> (sender-chosen text only)
  * Nothing about the visitor's browser is ever put in the link.
  */
-import { s } from '../lib/util.js';
+import { h, s, icon } from '../lib/util.js';
 import { cleanName } from './hero.js';
 
 const TITLE = 'taken. — what your browser gave away';
@@ -53,7 +53,7 @@ export function initShare() {
     const from = cleanName(input.value);
     $('from-preview').textContent = from || 'Someone';
     urlEl.textContent = link();
-    if (!qrPanel.hidden) qrSvg(link()).then((svg) => qrPanel.replaceChildren(svg));
+    if (!qrPanel.hidden) qrSvg(link()).then((svg) => qrPanel.querySelector('svg')?.replaceWith(svg));
   };
   input.addEventListener('input', refresh);
   refresh();
@@ -72,11 +72,33 @@ export function initShare() {
       say('Link selected. Press Ctrl+C or ⌘C to copy.');
       return;
     }
-    const label = $('copy-btn').querySelector('span');
-    label.textContent = 'Copied';
     say('Link copied. It contains no data about you.');
-    setTimeout(() => { label.textContent = 'Copy link'; }, 2000);
+    for (const b of document.querySelectorAll('[data-copy]')) flagCopied(b);
   }
+
+  // Swap icon + label to a check for two seconds. The status line carries the
+  // announcement; the button text change is for sighted users.
+  const timers = new WeakMap();
+  function flagCopied(btn) {
+    const label = btn.querySelector('span');
+    const use = btn.querySelector('use');
+    btn.dataset.copied = '1';
+    label.textContent = 'Copied';
+    use?.setAttribute('href', '#i-check');
+    clearTimeout(timers.get(btn));
+    timers.set(btn, setTimeout(() => {
+      delete btn.dataset.copied;
+      label.textContent = btn.dataset.copy;
+      use?.setAttribute('href', '#i-link');
+    }, 2000));
+  }
+
+  const qrCopy = h('button', { class: 'k-btn share__qr-copy', type: 'button', dataset: { copy: 'Copy link' } }, icon('link'), h('span', {}, 'Copy link'));
+  qrCopy.addEventListener('click', copy);
+  const qrBody = (svg) => [svg, h('div', { class: 'share__qr-side' },
+    h('p', { class: 'k-eyebrow' }, 'Scan to open'),
+    h('p', { class: 'share__qr-note' }, 'Generated in this tab. The code holds the link and nothing else.'),
+    qrCopy)];
 
   $('copy-btn').addEventListener('click', copy);
   $('share-btn').addEventListener('click', async () => {
@@ -89,6 +111,6 @@ export function initShare() {
     const open = qrPanel.hidden;
     qrPanel.hidden = !open;
     qrBtn.setAttribute('aria-expanded', String(open));
-    if (open) qrSvg(link()).then((svg) => qrPanel.replaceChildren(svg));
+    if (open) qrSvg(link()).then((svg) => qrPanel.replaceChildren(...qrBody(svg)));
   });
 }

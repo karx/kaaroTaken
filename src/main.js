@@ -19,7 +19,7 @@ import { createMeter } from './ui/meter.js';
 import { initHero, setQuestions, setFact, setFileNo } from './ui/hero.js';
 import { initLive } from './ui/live.js';
 import { renderVerdict } from './ui/verdict.js';
-import { renderComputed, enableDownload } from './ui/transparency.js';
+import { renderComputed, enableDownload, initPrint } from './ui/transparency.js';
 import { initShare } from './ui/share.js';
 import { createRail } from './ui/rail.js';
 
@@ -36,6 +36,7 @@ meter.setTotal(SIGNALS.length);
 renderComputed(SIGNALS, GROUPS);
 initLive(tracker);
 initShare();
+initPrint();
 const rail = createRail(GROUPS, document.getElementById('file'));
 
 setInterval(() => { hero.tick(); meter.tick(performance.now()); }, 100);

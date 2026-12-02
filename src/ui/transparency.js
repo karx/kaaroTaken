@@ -20,6 +20,11 @@ export function renderComputed(signals, groups) {
   ]) list.append(h('li', {}, h('span', { class: 'k-mono' }, id), ` — ${label}`));
 }
 
+/** "Print the case file": the print stylesheet turns the page into paper. */
+export function initPrint() {
+  document.getElementById('print-btn')?.addEventListener('click', () => print());
+}
+
 export function enableDownload(build) {
   const btn = document.getElementById('download-btn');
   btn.disabled = false;
