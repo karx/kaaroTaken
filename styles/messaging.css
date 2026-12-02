@@ -38,6 +38,7 @@
   .hero { gap: var(--k-s5); }
 }
 
+.file .section-lede { text-wrap: balance; }
 .file__legend { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--k-s2) var(--k-s3); font-size: var(--k-fs-xs); letter-spacing: var(--k-track-caps); text-transform: uppercase; color: var(--k-dim-text); }
 
 /* ── mobile exhibit strip: 01–10 in one slim row ─────────────────────── */

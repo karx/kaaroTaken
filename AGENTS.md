@@ -55,3 +55,7 @@ Lighthouse accessibility and best practices should stay at 100. SEO scores low b
 ## Drift code (`src/lib/drift.js`, `src/ui/drift.js`)
 
 "Copy fingerprint" produces `KT1.<registry>.<overall>.<per-signal hashes>.<check>`: hashes only, never a raw value, label or id. Comparing happens in the tab. Don't put the code in a URL, storage or a request. If you add or reorder signals the registry digest changes and old codes are refused on purpose. Tests: `node --test tests/drift.test.mjs` and `node tests/drift.smoke.mjs` (needs the local server).
+
+## Re-measure (`how` / `rerun` on a signal, cards in `src/ui/cards.js`)
+
+A signal with a `how` string ("navigator.hardwareConcurrency") gets a Re-measure button on its card; `rerun()` defaults to the signal's own `collect()`, so there is one probe, not two. Only add `how` when the probe is local, repeatable and never prompts. Network probes (`net.latency`), one-shot facts (`arrival.*`) and IP-like values (`net.webrtc`) stay static. Raw values stay visible in the UI; only the drift *code* is hash-only. Tests: `node --test tests/reprobe.test.mjs` and `node tests/reprobe.smoke.mjs` (also with `REDUCED=1`).
