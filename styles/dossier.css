@@ -277,6 +277,7 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .defend__list { margin: 0; padding: 0; list-style: none; counter-reset: d; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr)); gap: var(--k-s3); }
 .defend__list li { counter-increment: d; padding: var(--k-s4) var(--k-s4) var(--k-s4) var(--k-s12); position: relative; background: var(--k-card); border: 1px solid var(--k-border); font-size: var(--k-fs-md); line-height: 1.6; }
 .defend__list li::before { content: counter(d, decimal-leading-zero); position: absolute; left: var(--k-s4); top: var(--k-s4); font: 600 var(--k-fs-sm)/1.6 var(--k-font); color: var(--k-accent); }
+.defend__next { margin-top: var(--k-s6); }
 .defend__list strong { color: var(--k-body); display: block; margin-bottom: var(--k-s1); }
 
 /* ── transparency ───────────────────────────────────────────────────── */
@@ -298,6 +299,10 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 }
 
 /* ── pass it on: one flow (sign, choose, send) ───────────────────────── */
+.share__link { display: grid; gap: var(--k-s3); margin-bottom: var(--k-s12); }
+.share__snap { display: grid; gap: var(--k-s4); padding-top: var(--k-s8); border-top: 1px solid var(--k-border-strong); }
+.share__snap-title { font: 800 var(--k-fs-2xl)/1.15 var(--k-sans); letter-spacing: -0.02em; max-width: 28ch; }
+.share__snap-title em { font-style: normal; color: var(--k-select); }
 .share__wait { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-dim-text); }
 .share__flow[hidden], .share__wait[hidden], .share [hidden] { display: none !important; }
 .share__flow { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--k-s8); align-items: start; }

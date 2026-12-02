@@ -1,7 +1,7 @@
 /**
- * What can go on the share card, and how it is worded.
+ * What can go on the snapshot, and how it is worded.
  *
- * Pure functions, no DOM, so they run under `node --test`. The card is built
+ * Pure functions, no DOM, so they run under `node --test`. The snapshot (card-*.js) is built
  * from one assembler (this file) and one renderer (card-svg.js); the on-page
  * checklist, the preview and the exported PNG all read the same rows.
  *
@@ -67,7 +67,7 @@ const num = (n) => Number.isFinite(n);
 const tzOf = (p) => p.readings['locale.timezone']?.value;
 
 /**
- * Every field the visitor can put on, or keep off, the card. `read(profile)`
+ * Every field the visitor can put on, or keep off, the snapshot. `read(profile)`
  * returns the line's value, or '' when this browser did not expose it (the
  * field is then not offered at all). `hint` is shown next to the toggle.
  */
@@ -110,7 +110,7 @@ export const FIELDS = [
   },
   {
     id: 'fonts', label: 'Fonts',
-    hint: 'How many of the ~66 probed fonts you have. The list itself never goes on the card.',
+    hint: 'How many of the ~66 probed fonts you have. The list itself never goes on the snapshot.',
     read(p) {
       const f = p.readings['fonts.installed'];
       return f?.display ? clean(`${f.display}`.replace(/^(\d+) of (\d+) probed$/, '$1 of $2 probed')) : '';
@@ -144,7 +144,7 @@ export const FIELDS = [
     },
   },
   {
-    id: 'browser', label: 'Browser',
+    id: 'browser', label: 'Browser and OS', defaultOn: true,
     hint: 'Browser, major version and operating system, summarised from the User-Agent. Not the full string.',
     read(p) { return clean(describeUA(p.readings['ua.string']?.value)); },
   },
@@ -165,9 +165,16 @@ export const FIELDS = [
   },
 ];
 
+/**
+ * Safe defaults: the snapshot starts with the verdict (always there, it is not a
+ * switchable line) plus browser and OS. Everything else is opt-in: the visitor
+ * turns a line on to put it in the image.
+ */
+export const DEFAULT_ON = new Set(FIELDS.filter((f) => f.defaultOn).map((f) => f.id));
+
 /** Fields this browser actually exposed, with their values, in card order. */
 export function availableFields(profile) {
-  return FIELDS.map((f) => ({ id: f.id, label: f.label, hint: f.hint, value: f.read(profile) })).filter((f) => f.value);
+  return FIELDS.map((f) => ({ id: f.id, label: f.label, hint: f.hint, defaultOn: !!f.defaultOn, value: f.read(profile) })).filter((f) => f.value);
 }
 
 /**

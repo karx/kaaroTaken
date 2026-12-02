@@ -1,8 +1,10 @@
 /**
- * "Pass it on": the ONE share flow.
+ * "Pass it on": the ONE share flow. Two things are shared, and they are named apart:
+ * the LINK (generic, same for everyone, with a generic link preview) and
+ * YOUR SNAPSHOT (the PNG of your own results, built here from the lines you choose).
  *
- *   1 Sign it        optional name, printed on the card (never sent, never in the link)
- *   2 Choose what shows   a switch per line, all on by default
+ *   1 Sign it        optional name, printed on the snapshot (never sent, never in the link)
+ *   2 Choose what shows   a switch per line; only browser + OS start on (safe defaults)
  *   3 Send it        Save PNG · Share (PNG + generic text) · Copy link · QR
  *
  *   profile ──► availableFields ──► checklist
@@ -23,7 +25,7 @@ import { loadCardFonts } from '../share/fonts.js';
 import { svgToPNG, downloadBlob, shareBlob } from '../share/svg-to-png.js';
 import { baseUrl, qrSvg, TITLE, TEXT } from './share.js';
 
-const FILENAME = 'kaaro-taken-card.png';
+const FILENAME = 'kaaro-taken-snapshot.png';
 
 export function initShareCard() {
   const $ = (id) => document.getElementById(id);
@@ -60,26 +62,26 @@ export function initShareCard() {
       answered: profile.answered, total: profile.total, at: profile.at, signature, site, fontCss,
     });
     let png;
-    try { png = await svgToPNG(svg, { width: CARD_W, height: CARD_H }); } catch (e) { if (mine === run) say(`Could not build the card: ${e.message}`); return; }
+    try { png = await svgToPNG(svg, { width: CARD_W, height: CARD_H }); } catch (e) { if (mine === run) say(`Could not build the snapshot: ${e.message}`); return; }
     if (mine !== run) return; // a newer selection is already on its way
     blob = png;
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(png);
     preview.src = url;
-    preview.alt = `Your share card: ${verdict(profile.est).headline}. ${pick.rows.length} detail${pick.rows.length === 1 ? '' : 's'} shown, ${pick.withheld} withheld${signature ? ', signed' : ''}.`;
+    preview.alt = `Your snapshot: ${verdict(profile.est).headline}. ${pick.rows.length} detail${pick.rows.length === 1 ? '' : 's'} shown, ${pick.withheld} withheld${signature ? ', signed' : ''}.`;
     preview.dataset.ready = '1';
     preview.dataset.rows = String(pick.rows.length);
     preview.dataset.signed = signature ? '1' : '0';
     dl.disabled = false;
     shareBtn.disabled = false;
-    say(`Card updated: ${pick.rows.length} shown, ${pick.withheld} withheld${signature ? ', signed' : ''}. Still on this device.`);
+    say(`Snapshot updated: ${pick.rows.length} shown, ${pick.withheld} withheld${signature ? ', signed' : ''}. Still on this device.`);
   }
 
   const schedule = () => { clearTimeout(timer); timer = setTimeout(render, 90); };
 
   function row(f) {
     const id = `card-field-${f.id}`;
-    const input = h('input', { type: 'checkbox', id, class: 'mycard__sw', checked: true, dataset: { field: f.id }, 'aria-describedby': `${id}-hint` });
+    const input = h('input', { type: 'checkbox', id, class: 'mycard__sw', checked: f.defaultOn, dataset: { field: f.id }, 'aria-describedby': `${id}-hint` });
     input.addEventListener('change', schedule);
     return h('li', {},
       h('label', { class: 'mycard__field', for: id },
@@ -108,7 +110,7 @@ export function initShareCard() {
     try {
       if (blob && canShareFiles()) {
         const r = await shareBlob(blob, { title: TITLE, text: TEXT, url: link, filename: FILENAME });
-        if (r === 'shared') say('Shared. Only the card you built and the generic link went, and only where you sent them.');
+        if (r === 'shared') say('Shared. Only the snapshot you built and the generic link went, and only where you sent them.');
       } else {
         await navigator.share({ title: TITLE, text: TEXT, url: link });
         say('Shared. Only the generic link went.');
@@ -116,6 +118,16 @@ export function initShareCard() {
     } catch (e) { if (e?.name !== 'AbortError') say('Sharing failed. Use Save PNG or Copy link instead.'); }
   });
   if (canShareFiles() || canShareLink()) shareBtn.hidden = false;
+
+  // The link on its own (no snapshot): the generic URL, title and text. Same for everyone.
+  const linkBtn = $('share-btn');
+  if (canShareLink()) {
+    linkBtn.hidden = false;
+    linkBtn.addEventListener('click', async () => {
+      try { await navigator.share({ title: TITLE, text: TEXT, url: link }); say('Shared. Only the generic link went.'); }
+      catch (e) { if (e?.name !== 'AbortError') say('Sharing failed. Use Copy link instead.'); }
+    });
+  }
 
   const copyBtn = $('copy-btn');
   const timers = new WeakMap();

@@ -93,7 +93,7 @@ export function buildCardSvg({ rows, withheld = 0, est, answered, total, at = ne
   body.push(t(PAD, afterLine + 14, 14, c.body, `≈ ${est.bits.toFixed(1)} bits of identifying information`, 'font-weight="600"'));
   body.push(t(PAD, afterLine + 36, 13, c.dimText, `${answered} of ${total} signals read · a prior-based estimate`));
   const scope = withheld > 0
-    ? `The estimate covers everything this page read, including the ${withheld} detail${withheld === 1 ? '' : 's'} withheld from this card.`
+    ? `The estimate covers everything this page read, including the ${withheld} detail${withheld === 1 ? '' : 's'} withheld from this snapshot.`
     : 'The estimate covers everything this page read.';
   wrap(scope, 52).forEach((ln, i) => body.push(t(PAD, afterLine + 66 + i * 18, 12, c.dimText, ln)));
 

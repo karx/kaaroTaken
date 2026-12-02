@@ -212,3 +212,23 @@ test('the signature fits left of the divider (20px bold monospace = 12px per cha
   const sx = 56 + 236;
   assert.ok(sx + SIGNATURE_MAX * 12 <= 580, 'name would cross the divider');
 });
+
+test('safe defaults: only browser and OS start on; the verdict is always on the card', async () => {
+  const { DEFAULT_ON } = await import('../src/share/card-fields.js');
+  assert.deepEqual([...DEFAULT_ON], ['browser']);
+  const p = profile();
+  const flagged = availableFields(p).filter((f) => f.defaultOn).map((f) => f.id);
+  assert.deepEqual(flagged, ['browser']);
+  // A card built from the defaults shows one line, withholds the rest, and still carries the verdict + estimate.
+  const pick = selectFields(p, DEFAULT_ON);
+  assert.equal(pick.rows.length, 1);
+  assert.equal(pick.withheld, availableFields(p).length - 1);
+  const svg = svgOf(p, DEFAULT_ON);
+  assert.match(svg, /Chrome 156 on Windows/);
+  assert.ok(!/Calcutta|RTX 3060|ab12cd34ef56ab78/.test(svg), 'nothing opt-in leaks onto the default snapshot');
+  assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /withheld from this snapshot|snapshot\./);
+});
+
+test('browser line is labelled as browser and OS', () => {
+  assert.equal(FIELDS.find((f) => f.id === 'browser').label, 'Browser and OS');
+});
