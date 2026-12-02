@@ -25,6 +25,14 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     }, { rootMargin: '0px 0px -8% 0px' })
     : null;
 
+  // On narrow screens the explanation and tags fold behind "Why it matters";
+  // wider screens keep them open and hide the toggle.
+  const compact = matchMedia('(max-width: 720px)');
+  const syncWhy = () => root.querySelectorAll('.card__why').forEach((d) => { d.open = !compact.matches; });
+  compact.addEventListener('change', syncWhy);
+  addEventListener('beforeprint', () => root.querySelectorAll('details').forEach((d) => { d.open = true; }));
+  addEventListener('afterprint', syncWhy);
+
   for (const g of groups) {
     const list = signals.filter((s) => s.group === g.id);
     if (!list.length) continue;
@@ -51,8 +59,11 @@ export function buildExhibits(root, indexRoot, groups, signals) {
         h('header', { class: 'card__head' }, h('h4', { class: 'card__label' }, s.label), bitsWrap),
         valueEl,
         noteEl,
-        h('p', { class: 'card__explain' }, s.explain),
-        h('p', { class: 'card__tags' }, (s.enables || []).map((t) => h('span', { class: 'k-tag' }, t))));
+        h('details', { class: 'card__why', open: !compact.matches },
+          h('summary', { class: 'card__why-sum' }, 'Why it matters'),
+          h('div', { class: 'card__why-body' },
+            h('p', { class: 'card__explain' }, s.explain),
+            (s.enables || []).length ? h('p', { class: 'card__tags' }, h('span', { class: 'k-sr' }, 'Used for: '), s.enables.map((t) => h('span', { class: 'k-tag' }, t))) : null)));
       grid.append(card);
       cards.set(s.id, { el: card, valueEl, noteEl, bitsWrap, signal: s, text: null });
       io?.observe(card);
@@ -76,6 +87,7 @@ export function buildExhibits(root, indexRoot, groups, signals) {
     c.el.dataset.level = absent ? 'none' : lv;
     c.el.removeAttribute('aria-busy');
     c.text = absent ? 'Not exposed by your browser' : String(reading.display ?? JSON.stringify(reading.value));
+    c.valueEl.dataset.size = c.text.length > 72 ? 'long' : c.text.length > 32 ? 'mid' : 'short';
     c.noteEl.textContent = absent ? 'This API is missing, blocked or refused. Absence can be a signal too, but a weak one.' : (reading.note || '');
     c.bitsWrap.replaceChildren(
       h('span', { class: 'bits__n k-mono' }, `≈${bits.toFixed(1)} bits`),
