@@ -12,7 +12,7 @@
  */
 const trunc = (v, n = 120) => { const t = String(v ?? ''); return t.length > n ? `${t.slice(0, n - 1)}…` : t; };
 
-export function buildDiagnostics({ version, now = new Date(), t = performance.now(), env, signals, estimate, hash, closedAtMs, card, devtools, events, debug }) {
+export function buildDiagnostics({ version, now = new Date(), t = performance.now(), env, signals, estimate, hash, closedAtMs, card, devtools, cheater, events, debug }) {
   const statusCount = signals.reduce((m, s) => ({ ...m, [s.status]: (m[s.status] || 0) + 1 }), {});
   const slowest = [...signals].sort((a, b) => b.ms - a.ms).slice(0, 5).map((s) => ({ id: s.id, ms: s.ms, status: s.status }));
   return {
@@ -31,6 +31,7 @@ export function buildDiagnostics({ version, now = new Date(), t = performance.no
     signals: signals.map((s) => ({ id: s.id, group: s.group, status: s.status, ms: s.ms, bits: s.bits ?? null, display: trunc(s.display), error: s.error ? trunc(s.error) : undefined })),
     snapshot: card,
     devtools,
+    cheater: cheater ?? null,
     events,
   };
 }

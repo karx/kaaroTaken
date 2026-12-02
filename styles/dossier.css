@@ -386,7 +386,16 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 /* ── reduced motion ─────────────────────────────────────────────────── */
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
-  *, *::before, *::after { animation: none !important; transition: none !important; }
+  /* Everything except the Cheater overlay snaps to its final state.
+     The overlay has a designed reduced-smooth-motion fade (styles/cheater.css)
+     and must be able to animate opacity. */
+  body > :not(.cheater),
+  body > :not(.cheater) *,
+  body > :not(.cheater) *::before,
+  body > :not(.cheater) *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }
 
 /* ── forced colours: keep structure visible ─────────────────────────── */

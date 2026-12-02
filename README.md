@@ -85,7 +85,7 @@ Notable details:
 
 Open the console and you'll find a quiet `[kaaroTaken]` line. `?debug=1` (or `kaaroTaken.debug(true)`) prints every event: signal timings and failures, the estimate's computation, snapshot render timings, and the DevTools detector's raw measurements. `kaaroTaken.report()` returns a JSON report you can paste into an issue or to an agent; it never includes the snapshot signature. Nothing is sent or stored.
 
-If a few independent heuristics agree that DevTools is open, a one-per-load full-page **Cheater** overlay flies a unicorn in (CSS only; under reduced motion nothing moves). `?cheater=1` forces it for testing. How it detects, how reliable each signal is, and the false positives: **[docs/SPIKE-devtools.md](docs/SPIKE-devtools.md)**.
+If a few independent heuristics agree that DevTools is open, a one-per-load full-page **Cheater** overlay takes over the viewport, in pure CSS. Two reveals, one of which shows up at random each time (50/50, in memory only; `?reveal=redact|flip` forces one): **redact** slides every redaction bar off the page at once, then gathers them into one bar stamped “Subject is inspecting the file.”; **flip** turns the dossier over to its back, “Exhibit 0: You, looking.”, which lists the signals that caught you. Each has a designed reduced-smooth-motion version (crossfades only, no travel or rotation) and the preference is honoured live. `?cheater=1` forces it for testing. How it detects, the motion timelines, frame timing and the false positives: **[docs/SPIKE-devtools.md](docs/SPIKE-devtools.md)**.
 
 ## The snapshot (share)
 

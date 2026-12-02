@@ -1,6 +1,6 @@
 # Spike: "Cheater", detecting that DevTools was opened
 
-Status: **spike, nothing here is a product promise.** Re-land of #5 onto `main` (PR #5 was merged into the already-merged `feat/share-card-png`, so these commits never reached `main` or `feat/v1`). Branch `feat/devtools-cheater-main`.
+Status: **spike, nothing here is a product promise.** The detector landed on `main` via PR #7 (re-land of #5). Motion polish lives on `feat/cheater-motion`.
 Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS.md rules 1 and 2 hold).
 
 ## What was built
@@ -8,12 +8,118 @@ Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS
 | Piece | Where |
 | --- | --- |
 | Six heuristics + noisy-OR combiner (`createDetector`) | `src/devtools/detect.js`, `src/devtools/debugger-worker.js` |
-| Full-page "Cheater" overlay, unicorn fly-in (CSS only, inline SVG) | `src/ui/cheater.js`, `styles/cheater.css` |
+| Full-page "Cheater" overlay with two CSS-only reveals (`redact`, `flip`), each with a full-motion and a reduced-smooth-motion version | `src/ui/cheater.js`, `src/ui/reveal-plan.js`, `styles/cheater.css`, tokens in `styles/tokens.css` |
 | `[kaaroTaken]` structured logger, ring buffer, `?debug=1` | `src/lib/log.js` |
 | Copyable JSON report, `window.kaaroTaken.report()` | `src/lib/diagnostics.js`, `src/main.js` |
-| Unit tests (22) · smoke (overlay both motion modes, simulated detection) · axe with the overlay open | `tests/devtools.test.mjs`, `tests/smoke.mjs` |
+| Unit tests (65, incl. the reveal plan) · smoke (both reveals × both motion modes, `?reveal=` fallback, simulated detection) · axe with each overlay open | `tests/devtools.test.mjs`, `tests/reveal.test.mjs`, `tests/smoke.mjs` |
 
-The overlay: dark editorial, "We noticed you looking back." A unicorn flies in over ~1.9 s with a rainbow band behind it, then the card settles; the unicorn keeps bobbing and a few pixels sparkle. Under `prefers-reduced-motion: reduce` **nothing moves**: no flight, no flapping, no bobbing, no sparkles, just a 300 ms fade to the finished state (a JS fallback sets `data-motion="calm"` for the same case). It is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage.
+The overlay is a modal dialog (`role=dialog`, `aria-modal`, page behind made `inert`, focus trapped, Esc or the button dismisses after the leave animation, a polite `aria-live` line announces the reveal). It shows **once per page load**, tracked in memory only, so a reload can show it again; no storage. The whole viewport takes part, and the page never gets a generated mascot: both reveals are made of things the site already uses.
+
+### Choosing a reveal: random, or `?reveal=redact|flip`
+
+| | `redact` · Concept 2, "Redaction reversed" | `flip` · Concept 3, "The file flips to your side" |
+| --- | --- | --- |
+| What happens | Every redaction bar on the page slides off at once, so for a moment you see what is under them. They then re-cover and **reconverge into ONE bar** across the centre, stamped **SUBJECT IS INSPECTING THE FILE.** The card (signal line, *Copy diagnostics*, dismiss) resolves under it. | The dossier turns 180° about a vertical axis (`perspective`, `rotateY`, `backface-visibility`) like a folder handed back across a desk. The back is **Exhibit 0: "You, looking."**, styled like the other exhibit cards, listing every DevTools signal that fired with its raw measurement, plus *Copy diagnostics*. *Flip it back* reverses the turn. |
+| Built from | The site's own marker-bar language (`.ink`, `k-unredact`): bars in the text's own colour, peeling right-edge first. Measured once from the live page (Range line boxes of headlines, facts and card values that are on screen, max 56 bars) | A static, inert, id-free copy of the dossier on the front of a viewport-sized leaf (same width, same scroll offset, sticky bars still work), and an Exhibit card on the back |
+| Cost | ~20–30 ms of main-thread work once at mount (measure + build). Nothing is cloned. | ~50–65 ms once at mount (clone of the page). 3D compositing for 1.5 s |
+| Failure mode | If nothing redactable is on screen there are no bars; the stamp still arrives | A very long page makes the clone heavier; custom properties set through the CSSOM are re-applied to the clone because CSP forbids `style=""` |
+| Unknown / missing `?reveal=` | **picks one of the two at random** (50/50, `crypto.getRandomValues`, in memory only). `?reveal=redact|flip` still forces that one. |
+
+**Default: pick one at random each time the overlay opens.** Both reveals stay in play, so a reload can show the other one. The choice is in memory only (no storage) and is logged (`[kaaroTaken] cheater shown { reveal, forced }`) and included in `kaaroTaken.report().cheater`. `?reveal=redact|flip` still forces one, for tests and for anyone who wants a specific one. Reduced motion uses the matching calm variant of whichever was picked. Redact is the cheaper build (no DOM clone, no 3D); flip's back face is the more useful one (raw measurements as an exhibit). To pin a single default later, change `pickReveal` in `src/ui/reveal-plan.js`.
+
+Renders: `docs/spike-devtools/*.jpg` (contact sheets of the stills from the headless run, 1440×900).
+
+![Redact, full motion](spike-devtools/redact-full.jpg)
+![Redact, reduced smooth motion](spike-devtools/redact-reduced.jpg)
+![Flip, full motion](spike-devtools/flip-full.jpg)
+![Flip, reduced smooth motion](spike-devtools/flip-reduced.jpg)
+
+## Motion
+
+All motion is CSS (`styles/cheater.css`). JS measures the page once, builds the nodes, and toggles `data-reveal`, `data-motion` (`full` | `calm`), `data-leaving`, `data-settled`, `data-retune`, plus `has-cheater` / `cheater-animating` on `<html>`. The only inline values are custom properties set through the CSSOM (`--x --y --w --h --dx --dy --gs --gy --c` on each bar, `--n` on each line, `--cheater-w`), because CSP forbids `style=""` attributes. Properties animated are **transform and opacity only** (no layout, no `filter`, no `background-position`; the test asserts it by reading every keyframe). `will-change` is applied during the enter and the leave and then removed (never `opacity` on the 3D leaf: it would flatten `preserve-3d`). Durations and easings are custom properties on `:root` in `styles/tokens.css`:
+
+| Token | Value | Used for |
+| --- | --- | --- |
+| `--k-ease-out` | `cubic-bezier(0.16, 1, 0.3, 1)` | re-cover, card rise |
+| `--k-ease-in-out` | `cubic-bezier(0.45, 0.05, 0.2, 1)` | peel, gather, the flip |
+| `--k-ease` | `cubic-bezier(0.2, 0.7, 0.1, 1)` | fades |
+| `--k-cheater-redact` / `--k-cheater-redact-calm` | `2300ms` / `2100ms` | the bars' whole timeline (phases below are % of it) |
+| `--k-cheater-veil` | `480ms` | veil tint-in |
+| `--k-cheater-stamp` / `--k-cheater-stamp-at` | `300ms` / `1900ms` | the stamp bar fades in |
+| `--k-cheater-card` / `--k-cheater-card-at` | `520ms` / `2200ms` | redact card rise + fade |
+| `--k-cheater-flip` / `--k-cheater-flip-at` | `1400ms` / `120ms` | the leaf turns 0 → 180° |
+| `--k-cheater-flip-back` | `900ms` | dismiss turns it back |
+| `--k-cheater-desk` | `500ms` | the desk behind the leaf fades in/out |
+| `--k-cheater-resolve` | `420ms` | one line fading in (full motion) |
+| `--k-cheater-leave` | `520ms` | redact leave |
+| `--k-cheater-calm-in` / `--k-cheater-calm-leave` | `900ms` / `640ms` | reduced smooth motion |
+
+### Redact, full motion (`data-reveal="redact" data-motion="full"`), ms from mount
+
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Veil tints in | 0 | 480 | `opacity` (→ 0.45) | `--k-ease` |
+| Bars fade in exactly over the text | 0 | 140 | `opacity` | linear |
+| **Peel**: every bar `scaleX(1 → 0)` about its right edge, all at once (the site's own redaction swipe) | 220 | 820 | `transform` | `--k-ease-in-out` |
+| Hold: the page underneath is readable | 820 | 1300 | – | – |
+| Re-cover: bars `scaleX(0 → 1)` | 1300 | 1540 | `transform` | `--k-ease-out` |
+| Veil deepens (→ 0.94) | 1300 | 1800 | `opacity` | `--k-ease` |
+| **Gather**: bars translate to the centre and shrink to ≤ 70 % of the stamp bar's width, tall bars become thin strips; fade out from 1930 | 1540 | 2300 | `transform`, `opacity` | `--k-ease-in-out` |
+| **Stamp bar** "Subject is inspecting the file." fades in | 1900 | 2200 | `opacity` | `--k-ease` |
+| Card rises 10 px and fades in; its lines follow 70 ms apart (420 ms each) | 2200 (lines 2280+) | ≈ 3000 | `transform`, `opacity` | `--k-ease-out` |
+| Leave: everything fades, page is untouched underneath | 0 (of leave) | 520 | `opacity` | `--k-ease` |
+
+### Redact, reduced smooth motion (`data-motion="calm"`)
+
+Nothing moves. Bars appear in place and crossfade into the stamp bar.
+
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Veil tints in, then deepens to 0.94 by the end | 0 | 2100 | `opacity` | linear |
+| Bars fade in in place | 0 | 700 | `opacity` | linear |
+| Hold | 700 | 1300 | – | – |
+| Bars fade out in place | 1300 | 2100 | `opacity` | linear |
+| Stamp bar fades in (while the bars fade out) | 1300 | 2200 | `opacity` | `ease` |
+| Card fades in; lines follow 100 ms apart (600 ms each) | 1700 | ≈ 2800 | `opacity` | `ease` |
+| Leave: crossfade out | 0 (of leave) | 640 | `opacity` | `ease` |
+
+### Flip, full motion (`data-reveal="flip" data-motion="full"`), ms from mount
+
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Desk (dark, warm, behind the leaf) fades in | 0 | 500 | `opacity` | `--k-ease` |
+| **The leaf turns**: `rotateY 0 → 180°`, lifting away to `translateZ(-140px)` at 90° and settling back; `perspective: 2400px` (1600 on phones) | 120 | 1520 | `transform` | `--k-ease-in-out` |
+| Face shading (a black layer to 0.5 at edge-on, off again) gives depth | 120 | 1520 | `opacity` | linear |
+| Which face shows swaps exactly at 90° (`backface-visibility: hidden` plus a stepped opacity, so nothing shows through) | 820 | 820 | `opacity` | step |
+| Back-face lines fade in 70 ms apart (420 ms each) | 820 | ≈ 1650 | `opacity` | `--k-ease` |
+| Dismiss turns it back: `rotateY 180 → 0`, `translateZ(-120px)` mid-way; the desk fades out over the last 500 ms | 0 (of leave) | 900 | `transform`, `opacity` | `--k-ease-in-out` |
+
+### Flip, reduced smooth motion
+
+No rotation, no depth. The page and its copy are identical at the start, so the front, lying on top, simply fades away over the opaque back; lines fade in as it goes.
+
+| Phase | Start | End | Properties | Easing |
+| --- | --- | --- | --- | --- |
+| Front fades out over the back | 0 | 900 | `opacity` | `ease` |
+| Back-face lines fade in, 100 ms apart (600 ms each) | 150 | ≈ 1500 | `opacity` | `ease` |
+| Leave: the front fades back in over the back | 0 (of leave) | 640 | `opacity` | `ease` |
+
+### Honouring the preference live
+
+`data-motion` comes from `matchMedia('(prefers-reduced-motion: reduce)')` at mount and is updated if it changes while the overlay is open: the overlay fades out for 200 ms (`data-retune`), the motion set is switched, and the new set plays from its start. `styles/dossier.css` still snaps every *other* animation to its final state under `prefers-reduced-motion: reduce`; that rule is scoped to `body > :not(.cheater)` so the overlay's fades can run.
+
+### Frame timing (headless Chrome, software compositing, 1440×900; rAF deltas over 3.6 s around the mount)
+
+| | longest frame | frames > 20 ms | fps |
+| --- | --- | --- | --- |
+| Before (first motion pass, PR #8 at 00540db), at load, full / reduced | 66.7 ms / 33.4 ms | 4 / 3 | 58.3 / 59.2 |
+| `redact`, populated page, full / reduced | 16.8 ms / 16.8 ms | 0 / 0 | 60 / 60 |
+| `flip`, populated page, full / reduced | 33.3 ms / 100 ms (first run; 3 repeats: 16.8 ms, 0 frames) | 1 / 3 | 59.7 / 58.1 |
+| `redact`, at load (`?cheater=1`), full / reduced | 83.3 ms / 33.4 ms | 4 / 3 | 58.0 / 59.2 |
+| `flip`, at load (`?cheater=1`), full / reduced | 33.3 ms / 50 ms | 2 / 4 | 59.4 / 58.6 |
+
+"At load" is the first pass's own method (the overlay opens 700 ms into the page's boot, which is itself busy), so it is the like-for-like row; "populated page" is the realistic case (DevTools opened by someone reading the exhibits). Repeats of the populated case (3 each) never dropped a frame once the animation was running; the one-off cost is the synchronous mount (measure + build: ≈ 20–33 ms for `redact`, ≈ 50–65 ms for `flip`), which costs one to three frames at the start. Numbers are noisy at this granularity (software rendering, other jobs on the box); raw data: `frametime-reveals.json` next to the renders.
+
 
 The subtle line under the title names the strongest signal and its confidence, e.g. `Signal: window size delta 420 px (width) · confidence medium · +1 more`. "How we know" lists every fired heuristic with its raw measurement.
 
@@ -64,7 +170,7 @@ Everything is namespaced `[kaaroTaken] <namespace> <message> {data}` and stays i
 
 - **Quiet by default**: one banner line on load. All events are still kept in an in-memory ring buffer (last 1,000).
 - **Verbose**: load with `?debug=1`, or run `kaaroTaken.debug(true)` in the console.
-- **`kaaroTaken.report()`** returns the JSON report (an object; `JSON.stringify(kaaroTaken.report(), null, 2)` to paste). **`await kaaroTaken.copyReport()`** copies it to the clipboard. The overlay has a *Copy diagnostics* button that does the same. Other helpers: `kaaroTaken.log()` (recent events), `kaaroTaken.devtools.snapshot()` (heuristics right now), `kaaroTaken.devtools.simulate('forced')`.
+- **`kaaroTaken.report()`** returns the JSON report (an object; `JSON.stringify(kaaroTaken.report(), null, 2)` to paste). It includes `cheater: { reveal, forced, motion }` once the overlay has been shown (or `null` before that). **`await kaaroTaken.copyReport()`** copies it to the clipboard. The overlay has a *Copy diagnostics* button that does the same. Other helpers: `kaaroTaken.log()` (recent events), `kaaroTaken.devtools.snapshot()` (heuristics right now), `kaaroTaken.devtools.simulate('forced')`.
 - **Namespaces**: `boot`, `signals` (each signal: status, ms, error if it failed), `score` (estimate computation at file close, per exhibit), `share` (snapshot render timings: fonts / SVG / PNG ms, size, rows, withheld, `signed` as a boolean, never the name), `devtools` (raw measurements on every state change, samples every 5 s), `cheater`, `diagnostics`, `log`.
 - **Privacy of the report**: it contains readings from the visitor's own browser (that's the point), a 16-character fingerprint prefix, never the full hash and **never the snapshot signature name**. The notice inside the report says so. Nothing is posted anywhere; there is no endpoint.
 - The logger uses `console.log/info/debug` only, never `warn`/`error`, so the smoke test can still assert a clean console.

@@ -48,6 +48,26 @@
   /* ── motion ──────────────────────────────────────────────────────── */
   --k-fast: 150ms;
   --k-ease: cubic-bezier(0.2, 0.7, 0.1, 1);
+  --k-ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --k-ease-in: cubic-bezier(0.55, 0.05, 1, 0.45);
+  --k-ease-in-out: cubic-bezier(0.45, 0.05, 0.2, 1);
+  /* Cheater reveals (redact | flip) — timelines and the percentages inside the keyframes are in
+     docs/SPIKE-devtools.md § Motion. Totals below are the keyframe durations; phases are % of them. */
+  --k-cheater-redact: 2300ms;       /* bars: fade in, peel, hold, re-cover, gather, fade out */
+  --k-cheater-redact-calm: 2100ms;  /* bars: crossfade in place into the stamp bar */
+  --k-cheater-veil: 480ms;
+  --k-cheater-stamp: 300ms;         /* the single stamped bar fades in over the last of the gather */
+  --k-cheater-stamp-at: 1900ms;
+  --k-cheater-card: 520ms;
+  --k-cheater-card-at: 2200ms;
+  --k-cheater-flip: 1400ms;         /* leaf turns 0 → 180° */
+  --k-cheater-flip-at: 120ms;
+  --k-cheater-flip-back: 900ms;     /* dismiss reverses it */
+  --k-cheater-desk: 500ms;
+  --k-cheater-resolve: 420ms;       /* one line of the card / back face fading in */
+  --k-cheater-leave: 520ms;
+  --k-cheater-calm-in: 900ms;
+  --k-cheater-calm-leave: 640ms;
 
   color-scheme: dark;
 }

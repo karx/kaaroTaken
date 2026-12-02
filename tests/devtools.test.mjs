@@ -258,5 +258,16 @@ test('diagnostics: summarises signals and estimate, truncates the hash, carries 
   assert.equal(report.snapshot.hasSignature, true);
   const text = JSON.stringify(report);
   assert.ok(!/abcdef0123456789f/.test(text), 'only the 16-char prefix');
+  assert.equal(report.cheater, null);
   assert.doesNotThrow(() => JSON.parse(text));
 });
+
+test('diagnostics: carries the Cheater reveal that was shown (or null if it never was)', () => {
+  const shown = buildDiagnostics({
+    version: 'x', now: new Date('2026-12-02T10:00:00Z'), t: 1, env: {},
+    signals: [], estimate: null, hash: null, closedAtMs: null, card: null,
+    devtools: { opened: true }, cheater: { reveal: 'flip', forced: false, motion: 'full' }, events: [], debug: false,
+  });
+  assert.deepEqual(shown.cheater, { reveal: 'flip', forced: false, motion: 'full' });
+});
+
