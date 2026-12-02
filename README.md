@@ -18,7 +18,7 @@ kaaroTaken is a static, client-only page that reads your browser the way ad-tech
 | **Exhibit 11 — How you move** | Live behaviour: time on page, idle time, cursor speed and jitter, scroll rhythm and reversals, tab attention, typing cadence (timing only) in an optional test box, and opt-in device motion (tremor and tilt). Sparklines update four times a second. |
 | **Verdict** | Combined SHA-256 fingerprint of the stable answers, estimated bits, "one in N" with the full method and caveats, a per-exhibit breakdown, the five most identifying answers, and what you can do about it. |
 | **Transparency** | Exactly what is computed, sent (nothing), stored (nothing), third parties (none), what the host still sees, how to check it yourself in DevTools, and a JSON download of your own file built in the browser. |
-| **Pass it on** | The one share section, in two clearly separate parts. First **the link**: "Send the link. They'll get their own file, not yours." (Send / Copy link / QR; the link and its *link preview* are the same for everyone). Then **your snapshot**: "Or attach a snapshot of your results. You choose every line." **1 sign it** (optional name), **2 choose what shows** (a switch per line, only browser + OS on to start), **3 save or send the snapshot**. See *The snapshot*. |
+| **Pass it on** | One composer. **"They'll get their own file, not yours."** is a single subline, not a section header. The snapshot preview is the centrepiece; **Attach my snapshot** (on by default), **sign it** and **choose what shows** (only browser + OS on to start) sit beside it. One action row: **Share** (link always, plus the snapshot PNG when Attach is on and the browser can share files), **Copy link**, **Save PNG**, **QR**. The *link preview* is the generic OG image; *your snapshot* is the PNG you compose. See *The snapshot*. |
 
 ## Every signal
 
@@ -91,7 +91,7 @@ Once the file closes, **Pass it on** offers a snapshot: a 1200 × 630 case-file 
 
 **Signature.** An optional name field (max 22 characters) prints "SIGNED — name" on the snapshot. `cleanSignature()` removes control, zero-width and bidi-override characters and angle brackets, collapses spaces and caps the length; the SVG builder escapes it again and caps it again. The name lives only in the input and the PNG: it is not in the link, not in any request, not stored (smoke test checks all three). There is no `?from=` link any more (it used to put a name in the URL); inbound `?from=` is ignored.
 
-**One flow, two parts.** The old separate Share / Copy link / QR panel and its generic image were folded into one section. Part one is the link alone (Send the link where Web Share exists, Copy link, QR). Part two is the snapshot. *Share snapshot* sends the PNG plus the generic text and link where the browser can share files, the link alone where it can't, and the button is hidden where there is no Web Share.
+**One composer.** There is one heading and one panel — no second title, no rule splitting the link from the snapshot. The preview is the centrepiece; **Attach my snapshot** (on by default; field defaults stay conservative: only the verdict and browser/OS start on), an optional signature and the line switches sit beside it (under it on a narrow screen). One action row: **Share**, **Copy link**, **Save PNG**, **QR**. The link always goes. Share attaches the snapshot PNG when Attach is on and the browser can share files, and sends the link alone otherwise (or if Attach is off). The Share button is hidden where there is no Web Share. On a narrow screen the action row sits directly under the preview, then the options, so it still reads as one flow.
 
 **Per-field opt-out.** Every detail line is a switch (a real `<input type="checkbox">` in a `<label>`, so Space, Tab, label-click and screen readers work). **Safe defaults:** the verdict is always on the snapshot (it isn't a switch), and *Browser and OS* is the only line that starts on; every other line starts **off** and you switch it on to add it. Switch a line off and it is removed from the image, not blurred; the preview and the PNG are rebuilt from what's left. Lines: city, time zone, language, graphics card, fonts, screen, viewport, hardware, browser, connection, battery, and the first 16 characters of the combined fingerprint. Fields your browser doesn't expose (battery in Safari and Firefox, for one) aren't offered. "Show all" and "Hide all" are there for speed. The snapshot shows how many details are withheld, never which, and draws one redaction bar so the gap reads as a choice.
 
@@ -106,7 +106,7 @@ src/share/card-fields.js   FIELDS (the switchable lines), selectFields(), verdic
 src/share/card-svg.js      buildCardSvg(): pure; Register A tokens, esc() on every browser string
 src/share/fonts.js         reads IBM Plex Mono from /assets/fonts, inlines it as data: @font-face
 src/share/svg-to-png.js    svgToPNG(), downloadBlob(), shareBlob(): browser-only
-src/ui/share-card.js       the whole "Pass it on" flow: name, switches, live preview, Save / Share / Copy link / QR
+src/ui/share-card.js       the whole "Pass it on" composer: attach, name, switches, live preview, Share / Copy link / Save PNG / QR
 tests/card.test.mjs        unit tests: filtering, escaping, layout fit, token drift, verdict wording
 ```
 

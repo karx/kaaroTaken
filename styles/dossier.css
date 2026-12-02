@@ -298,22 +298,32 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
   .claims__list li { grid-template-columns: 1fr; gap: var(--k-s1); }
 }
 
-/* ── pass it on: one flow (sign, choose, send) ───────────────────────── */
-.share__link { display: grid; gap: var(--k-s3); margin-bottom: var(--k-s12); }
-.share__snap { display: grid; gap: var(--k-s4); padding-top: var(--k-s8); border-top: 1px solid var(--k-border-strong); }
-.share__snap-title { font: 800 var(--k-fs-2xl)/1.15 var(--k-sans); letter-spacing: -0.02em; max-width: 28ch; }
-.share__snap-title em { font-style: normal; color: var(--k-select); }
+/* ── pass it on: one composer (preview + options + one action row) ──── */
 .share__wait { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-dim-text); }
 .share__flow[hidden], .share__wait[hidden], .share [hidden] { display: none !important; }
-.share__flow { display: grid; grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr); gap: var(--k-s8); align-items: start; }
-.share__preview { margin: 0; display: grid; gap: var(--k-s2); position: sticky; top: calc(var(--k-topbar) + var(--k-s4)); }
+.share__flow {
+  display: grid;
+  grid-template-columns: minmax(0, 1.25fr) minmax(0, 1fr);
+  grid-template-areas: "stage panel";
+  gap: var(--k-s8);
+  align-items: start;
+}
+.share__stage { grid-area: stage; display: grid; gap: var(--k-s5); position: sticky; top: calc(var(--k-topbar) + var(--k-s4)); }
+.share__preview { margin: 0; display: grid; gap: var(--k-s2); }
 .share__preview img { width: 100%; height: auto; aspect-ratio: 1200 / 630; background: var(--k-bg); border: 1px solid var(--k-border-strong); }
+.share__preview[data-attached="0"] img { opacity: 0.45; }
 .share__preview figcaption { font-size: var(--k-fs-xs); color: var(--k-dim-text); }
-.share__panel { display: grid; gap: var(--k-s6); }
+.share__panel { grid-area: panel; display: grid; gap: var(--k-s6); }
+.share__attach { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: var(--k-s3); align-items: start; padding: var(--k-s3); background: var(--k-card); border: 1px solid var(--k-border-strong); cursor: pointer; }
+.share__attach:has(input:checked) { border-color: var(--k-select); }
+.share__attach-text { display: grid; gap: 2px; min-width: 0; }
+.share__attach-name { font: 600 var(--k-fs-sm) var(--k-font); color: var(--k-body); }
+.share__attach .mycard__sw { margin-top: 4px; }
 .share__step { display: grid; gap: var(--k-s2); margin: 0; padding: 0; border: 0; min-width: 0; }
 .share__input { min-height: var(--k-tap); padding: 0 var(--k-s3); background: var(--k-card); border: 1px solid var(--k-border-strong); color: var(--k-body); font: 400 var(--k-fs-lg) var(--k-font); }
 .share__input::placeholder { color: var(--k-dim-text); }
 .share__hint { font-size: var(--k-fs-sm); color: var(--k-dim-text); }
+.share__send { display: grid; gap: var(--k-s3); }
 .share__actions { display: flex; flex-wrap: wrap; gap: var(--k-s2); }
 .share__qr { padding: var(--k-s3); background: var(--k-panel); border: 1px solid var(--k-border); border-top: 2px solid var(--k-select); justify-self: start; display: flex; flex-wrap: wrap; gap: var(--k-s4); align-items: start; }
 .share__qr-side { display: grid; gap: var(--k-s2); max-width: 28ch; align-content: start; }
@@ -324,7 +334,11 @@ main > .hero > * { margin-left: 0; margin-right: 0; }
 .share__url { font-size: var(--k-fs-xs); color: var(--k-label); overflow-wrap: anywhere; }
 .share__status { font: 400 var(--k-fs-sm) var(--k-font); color: var(--k-geo); min-height: 1.5em; }
 .section-title em { font-style: normal; color: var(--k-data); }
-@media (max-width: 900px) { .share__flow { grid-template-columns: 1fr; } .share__preview { position: static; } }
+@media (max-width: 900px) {
+  .share__flow { grid-template-columns: 1fr; grid-template-areas: "stage" "panel"; }
+  .share__stage { position: static; }
+}
+@media (prefers-reduced-motion: reduce) { .share__preview img { transition: none; } }
 
 /* ── card switches (inside the flow) ─────────────────────────────────── */
 .mycard__set { margin: 0; padding: 0; border: 0; min-width: 0; display: grid; gap: var(--k-s2); }

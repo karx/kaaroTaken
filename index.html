@@ -160,52 +160,51 @@
       <header class="section-head">
         <p class="k-eyebrow">Pass it on</p>
         <h2 id="share-title" class="section-title">Show someone <em>their</em> file.</h2>
-        <p class="section-lede"><strong>Send the link. They’ll get their own file, not yours.</strong> The link, and the link preview that shows up in chats, are the same for everyone. Nothing about you goes in either.</p>
+        <p class="section-lede">They’ll get their own file, not yours. The link, and the link preview that shows up in chats, are the same for everyone. You can attach a snapshot of your results — you choose every line. Nothing about you goes in the link.</p>
       </header>
-      <div class="share__link">
-        <div class="share__actions" role="group" aria-label="Send the link">
-          <button class="k-btn k-btn--accent" id="share-btn" type="button" hidden><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Send the link</button>
-          <button class="k-btn" id="copy-btn" type="button" data-copy="Copy link"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-link"/></svg><span>Copy link</span></button>
-          <button class="k-btn" id="qr-btn" type="button" aria-expanded="false" aria-controls="qr-panel"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>QR code</button>
-        </div>
-        <div class="share__qr" id="qr-panel" hidden></div>
-        <p class="share__hint">The link: <span class="share__url k-mono" id="share-url"></span></p>
-        <p class="share__hint"><a href="#transparency">How this stays private</a></p>
-      </div>
-      <div class="share__snap" aria-labelledby="snap-title">
-        <h3 class="share__snap-title" id="snap-title">Or attach a snapshot of your results. <em>You choose every line.</em></h3>
-        <p class="share__hint">Your snapshot is an image of your own file, drawn in this tab. Only the verdict and your browser start on. Nothing is uploaded, and it isn’t in the link.</p>
-        <p class="share__wait" id="card-wait">The file is still being assembled. Your snapshot unlocks when it closes.</p>
-        <div class="share__flow" id="card-form" hidden>
-          <figure class="share__preview">
+      <p class="share__wait" id="card-wait">The file is still being assembled. Pass it on unlocks when it closes.</p>
+      <div class="share__flow" id="card-form" hidden>
+        <div class="share__stage">
+          <figure class="share__preview" data-attached="1">
             <img id="card-preview" width="1200" height="630" alt="Your snapshot, loading." decoding="async">
-            <figcaption>This preview is the exact PNG you’ll save or share, 2× resolution.</figcaption>
+            <figcaption id="card-caption">This preview is the exact PNG you’ll attach or save, 2× resolution.</figcaption>
           </figure>
-          <div class="share__panel">
-            <div class="share__step">
-              <label class="k-eyebrow" for="card-name">1 · Sign it <span class="k-tag">optional</span></label>
-              <input id="card-name" class="share__input" type="text" maxlength="22" autocomplete="off" spellcheck="false" placeholder="Your first name" aria-describedby="card-name-hint">
-              <p class="share__hint" id="card-name-hint">Printed on the snapshot as a signature, in this tab only. It isn’t sent anywhere and it isn’t in the link.</p>
+          <div class="share__send">
+            <div class="share__actions" role="group" aria-label="Pass it on">
+              <button class="k-btn k-btn--accent" id="card-share" type="button" disabled hidden><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Share</button>
+              <button class="k-btn" id="copy-btn" type="button" data-copy="Copy link"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-link"/></svg><span>Copy link</span></button>
+              <button class="k-btn" id="card-download" type="button" disabled><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Save PNG</button>
+              <button class="k-btn" id="qr-btn" type="button" aria-expanded="false" aria-controls="qr-panel"><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-qr"/></svg>QR code</button>
             </div>
-            <fieldset class="share__step mycard__set">
-              <legend class="k-eyebrow">2 · Choose what shows</legend>
-              <p class="share__hint">Everything except your browser and OS starts <strong>off</strong>. Switch a line on to add it.</p>
-              <div class="mycard__bulk">
-                <button class="k-btn" id="card-all" type="button" disabled>Show all</button>
-                <button class="k-btn" id="card-none" type="button" disabled>Hide all</button>
-              </div>
-              <ul class="mycard__fields" id="card-fields"></ul>
-              <p class="mycard__note"><strong>“One in N” doesn’t change when you hide a line.</strong> It stays your full estimate from every signal this page read, because recomputing it from what’s left would let a reader work out how much you hid. The snapshot says how many details are withheld, never which.</p>
-            </fieldset>
-            <div class="share__step">
-              <p class="k-eyebrow" id="card-send-h">3 · Save or send the snapshot</p>
-              <div class="share__actions" role="group" aria-labelledby="card-send-h">
-                <button class="k-btn k-btn--accent" id="card-download" type="button" disabled><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-download"/></svg>Save PNG</button>
-                <button class="k-btn" id="card-share" type="button" disabled hidden><svg class="k-i" aria-hidden="true" focusable="false"><use href="#i-share"/></svg>Share snapshot</button>
-              </div>
-              <p class="share__status" id="card-status" role="status" aria-live="polite"></p>
-            </div>
+            <div class="share__qr" id="qr-panel" hidden></div>
+            <p class="share__hint">The link: <span class="share__url k-mono" id="share-url"></span></p>
+            <p class="share__hint"><a href="#transparency">How this stays private</a></p>
+            <p class="share__status" id="card-status" role="status" aria-live="polite"></p>
           </div>
+        </div>
+        <div class="share__panel">
+          <label class="share__attach" for="card-attach">
+            <input id="card-attach" class="mycard__sw" type="checkbox" checked aria-describedby="card-attach-hint">
+            <span class="share__attach-text">
+              <span class="share__attach-name">Attach my snapshot</span>
+              <span class="share__hint" id="card-attach-hint">Your results, drawn in this tab. Only the verdict and your browser start on. It isn’t uploaded and it isn’t in the link.</span>
+            </span>
+          </label>
+          <div class="share__step">
+            <label class="k-eyebrow" for="card-name">Sign it <span class="k-tag">optional</span></label>
+            <input id="card-name" class="share__input" type="text" maxlength="22" autocomplete="off" spellcheck="false" placeholder="Your first name" aria-describedby="card-name-hint">
+            <p class="share__hint" id="card-name-hint">Printed on the snapshot as a signature, in this tab only. It isn’t sent anywhere and it isn’t in the link.</p>
+          </div>
+          <fieldset class="share__step mycard__set">
+            <legend class="k-eyebrow">Choose what shows</legend>
+            <p class="share__hint">Everything except your browser and OS starts <strong>off</strong>. Switch a line on to add it.</p>
+            <div class="mycard__bulk">
+              <button class="k-btn" id="card-all" type="button" disabled>Show all</button>
+              <button class="k-btn" id="card-none" type="button" disabled>Hide all</button>
+            </div>
+            <ul class="mycard__fields" id="card-fields"></ul>
+            <p class="mycard__note"><strong>“One in N” doesn’t change when you hide a line.</strong> It stays your full estimate from every signal this page read, because recomputing it from what’s left would let a reader work out how much you hid. The snapshot says how many details are withheld, never which.</p>
+          </fieldset>
         </div>
       </div>
     </section>

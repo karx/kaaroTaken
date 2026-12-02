@@ -85,19 +85,38 @@ for (const vp of [
     (await page.locator('#card-field-language').isChecked()) ? ok('switches toggle from the keyboard (Space)') : fail('Space did not toggle a switch');
     // One unified flow: signature, switches and send actions live in a single "Pass it on" section.
     const ids = await page.$$eval('#share button, #share input', (els) => els.map((e) => e.id).filter(Boolean).filter((i) => !i.startsWith('card-field-')).sort());
-    const expected = ['card-all', 'card-download', 'card-name', 'card-none', 'card-share', 'copy-btn', 'qr-btn', 'share-btn'];
-    JSON.stringify(ids) === JSON.stringify(expected) ? ok('Pass it on is one flow (sign, choose, send)') : fail(`share controls: ${ids}`);
-    (await page.$$('#from-input, #from-preview, #card-section')).length ? fail('old separate share entry points still present') : ok('no separate share entry points');
+    const expected = ['card-all', 'card-attach', 'card-download', 'card-name', 'card-none', 'card-share', 'copy-btn', 'qr-btn'];
+    JSON.stringify(ids) === JSON.stringify(expected) ? ok('Pass it on is one composer (attach, sign, choose, one action row)') : fail(`share controls: ${ids}`);
+    (await page.$$('#from-input, #from-preview, #card-section, #share-btn, #snap-title')).length ? fail('old separate share entry points still present') : ok('no separate share entry points');
     // Page structure: What you can do → Share → Transparency (same #transparency anchor), one orange hand-off, one ending.
     const order = await page.$$eval('main > section', (els) => els.map((e) => e.id));
     const at = (id) => order.indexOf(id);
     at('verdict') >= 0 && at('verdict') < at('share') && at('share') < at('transparency') && at('transparency') === order.length - 1 ? ok(`section order: ${order.join(' → ')}`) : fail(`section order: ${order}`);
     (await page.$$('.defend__next a.k-btn--accent[href="#share"]')).length === 1 ? ok('“What you can do about it” ends with one “Show someone their file” action') : fail('missing hand-off from what-you-can-do to share');
     (await page.$$('#share a[href="#transparency"]')).length === 1 ? ok('share links to “How this stays private” (#transparency)') : fail('no How this stays private link in share');
+    const headings = await page.$$eval('#share h1, #share h2, #share h3', (els) => els.map((e) => `${e.tagName.toLowerCase()}#${e.id}`));
+    JSON.stringify(headings) === JSON.stringify(['h2#share-title']) ? ok('one heading in Pass it on (no second section title)') : fail(`share headings: ${headings}`);
+    const split = await page.evaluate(() => {
+      const rows = [...document.querySelectorAll('#share .share__actions')];
+      return {
+        actionRows: rows.length,
+        actionIds: rows[0] ? [...rows[0].querySelectorAll('button')].map((b) => b.id) : [],
+        leftover: !!document.querySelector('#share .share__link, #share .share__snap, #snap-title, #share-btn'),
+      };
+    });
+    !split.leftover && split.actionRows === 1 && JSON.stringify(split.actionIds) === JSON.stringify(['card-share', 'copy-btn', 'card-download', 'qr-btn'])
+      ? ok('one action row: Share, Copy link, Save PNG, QR') : fail(`action row: ${JSON.stringify(split)}`);
     const lead = await page.textContent('#share .section-lede');
-    /Send the link\. They.ll get their own file, not yours\./.test(lead) ? ok('share leads with the link') : fail(`share lede: ${lead}`);
-    const snapTitle = await page.textContent('#snap-title');
-    /Or attach a snapshot of your results\. You choose every line\./.test(snapTitle) ? ok('snapshot is a clearly separate second option') : fail(`snapshot title: ${snapTitle}`);
+    /They.ll get their own file, not yours/.test(lead) && !/Send the link\./.test(lead) ? ok('lede keeps the key line as a subline, not a section header') : fail(`share lede: ${lead}`);
+    const attachOn = await page.isChecked('#card-attach');
+    const attachedAttr = await page.getAttribute('.share__preview', 'data-attached');
+    attachOn && attachedAttr === '1' ? ok('Attach my snapshot starts on') : fail(`attach default: checked=${attachOn} data-attached=${attachedAttr}`);
+    await page.uncheck('#card-attach');
+    const offAttr = await page.getAttribute('.share__preview', 'data-attached');
+    const cap = await page.textContent('#card-caption');
+    offAttr === '0' && /won.t|without this snapshot|Attach is off/i.test(cap) ? ok('turning Attach off marks the preview as not included') : fail(`attach off: data-attached=${offAttr} caption=${cap}`);
+    await page.check('#card-attach');
+    (await page.getAttribute('.share__preview', 'data-attached')) === '1' ? ok('Attach can be switched back on') : fail('could not re-attach');
     const shareText = await page.evaluate(() => document.getElementById('share').innerText + ' ' + [...document.querySelectorAll('#share [alt]')].map((e) => e.alt).join(' '));
     /\bcards?\b/i.test(shareText.replace(/\bgraphics card\b/ig, '')) ? fail('share still says “card” for the link preview or snapshot') : ok('share copy keeps “link preview” and “snapshot” distinct (no “card”)');
     // Signature: rendered onto the card, never in the link or any request.

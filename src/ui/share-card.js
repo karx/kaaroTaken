@@ -1,11 +1,15 @@
 /**
- * "Pass it on": the ONE share flow. Two things are shared, and they are named apart:
- * the LINK (generic, same for everyone, with a generic link preview) and
- * YOUR SNAPSHOT (the PNG of your own results, built here from the lines you choose).
+ * "Pass it on": one composer. The link is always included (generic, same for
+ * everyone, with a generic link preview). Your snapshot — the PNG of your own
+ * results, built here from the lines you choose — sits beside it as something
+ * you can attach. One heading, one panel, one action row.
  *
- *   1 Sign it        optional name, printed on the snapshot (never sent, never in the link)
- *   2 Choose what shows   a switch per line; only browser + OS start on (safe defaults)
- *   3 Send it        Save PNG · Share (PNG + generic text) · Copy link · QR
+ *   Attach my snapshot   on by default; switch off to send only the link
+ *   Sign it              optional name, printed on the snapshot (never sent, never in the link)
+ *   Choose what shows    a switch per line; only browser + OS start on (safe defaults)
+ *   Share / Copy link / Save PNG / QR
+ *                        Share sends the generic link, plus the snapshot when
+ *                        Attach is on and the browser can share files
  *
  *   profile ──► availableFields ──► checklist
  *                                      │ every change (name, switches)
@@ -36,6 +40,9 @@ export function initShareCard() {
   const dl = $('card-download');
   const shareBtn = $('card-share');
   const nameInput = $('card-name');
+  const attach = $('card-attach');
+  const previewBox = preview.closest('.share__preview');
+  const caption = $('card-caption');
   const qrPanel = $('qr-panel');
   const qrBtn = $('qr-btn');
   const link = baseUrl(); // generic: the same for everyone, no query string
@@ -106,28 +113,34 @@ export function initShareCard() {
     try { return !!navigator.canShare?.({ files: [new File([''], 'x.png', { type: 'image/png' })] }); } catch { return false; }
   };
   const canShareLink = () => !!navigator.share;
+  const attached = () => attach.checked;
+  const CAPTION_ON = 'This preview is the exact PNG you’ll attach or save, 2× resolution.';
+  const CAPTION_OFF = 'Attach is off, so Share and the link go without this snapshot. Save PNG still works.';
+  function syncAttach() {
+    const on = attached();
+    previewBox.dataset.attached = on ? '1' : '0';
+    caption.textContent = on ? CAPTION_ON : CAPTION_OFF;
+    preview.dataset.attached = on ? '1' : '0';
+    say(on
+      ? 'Snapshot will be attached when you share, if this browser can send a file. The link always goes too.'
+      : 'Only the link will be sent. Your snapshot stays on this device unless you save it.');
+  }
+  attach.addEventListener('change', syncAttach);
+
   shareBtn.addEventListener('click', async () => {
     try {
-      if (blob && canShareFiles()) {
+      if (attached() && blob && canShareFiles()) {
         const r = await shareBlob(blob, { title: TITLE, text: TEXT, url: link, filename: FILENAME });
-        if (r === 'shared') say('Shared. Only the snapshot you built and the generic link went, and only where you sent them.');
+        if (r === 'shared') say('Shared. The snapshot you built and the generic link went, only where you sent them.');
       } else {
         await navigator.share({ title: TITLE, text: TEXT, url: link });
-        say('Shared. Only the generic link went.');
+        say(attached()
+          ? 'Shared the link. This browser can’t attach a file — use Save PNG to keep the snapshot.'
+          : 'Shared. Only the generic link went.');
       }
     } catch (e) { if (e?.name !== 'AbortError') say('Sharing failed. Use Save PNG or Copy link instead.'); }
   });
   if (canShareFiles() || canShareLink()) shareBtn.hidden = false;
-
-  // The link on its own (no snapshot): the generic URL, title and text. Same for everyone.
-  const linkBtn = $('share-btn');
-  if (canShareLink()) {
-    linkBtn.hidden = false;
-    linkBtn.addEventListener('click', async () => {
-      try { await navigator.share({ title: TITLE, text: TEXT, url: link }); say('Shared. Only the generic link went.'); }
-      catch (e) { if (e?.name !== 'AbortError') say('Sharing failed. Use Copy link instead.'); }
-    });
-  }
 
   const copyBtn = $('copy-btn');
   const timers = new WeakMap();
