@@ -48,7 +48,7 @@ export function initLive(tracker) {
   trailSvg.append(trailLine, trailHead);
   const trailNote = h('p', { class: 'live__note' }, 'Move a mouse or trackpad and your path appears here.');
   grid.append(h('div', { class: 'live live--trail', dataset: { id: 'trail' } },
-    h('p', { class: 'live__k k-eyebrow' }, h('span', { class: 'live__dot', 'aria-hidden': 'true' }), 'Your path on this page'),
+    h('p', { class: 'live__k k-eyebrow' }, h('span', { class: 'live__dot', 'aria-hidden': 'true' }), 'Your path in this window'),
     h('div', { class: 'live__trail' }, trailSvg), trailNote));
   const trailBox = grid.querySelector('.live__trail');
   const fitTrail = () => trailBox.style.setProperty('aspect-ratio', `${innerWidth} / ${innerHeight}`);
