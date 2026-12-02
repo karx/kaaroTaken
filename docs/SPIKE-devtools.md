@@ -1,6 +1,6 @@
 # Spike: "Cheater", detecting that DevTools was opened
 
-Status: **spike, draft PR, nothing here is a product promise.** Branch `feat/devtools-cheater`, stacked on `feat/share-card-png`.
+Status: **spike, nothing here is a product promise.** Re-land of #5 onto `main` (PR #5 was merged into the already-merged `feat/share-card-png`, so these commits never reached `main` or `feat/v1`). Branch `feat/devtools-cheater-main`.
 Everything runs in the visitor's tab. Nothing is sent, nothing is stored (AGENTS.md rules 1 and 2 hold).
 
 ## What was built
