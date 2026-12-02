@@ -150,6 +150,7 @@ async function close() {
   tickerT.textContent = `File closed: ${entries.filter((e) => e.reading).length} answers in ${(performance.now() / 1000).toFixed(1)} s`;
   renderVerdict({ hash: finalHash, est: finalEst, entries, groups: GROUPS, onReveal: messaging.revealCrowd });
   messaging.fileClosed();
+  dossier.enableReprobe();
   drift.ready(buildProfile());
   enableDownload(buildReport);
   shareCard.ready(buildProfile());
