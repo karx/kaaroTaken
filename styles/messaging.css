@@ -13,7 +13,7 @@
 .k-verdict-link__short { display: none; }
 @media (max-width: 560px) {
   .k-verdict-link { margin-left: auto; padding-right: 0; }
-  .k-verdict-link__long { display: none; }
+  .k-verdict-link__long { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; } /* still the accessible name */
   .k-verdict-link__short { display: inline; }
   .k-meter__crowd { display: none !important; } /* the verdict is one tap away; the bar has no room */
 }
