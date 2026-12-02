@@ -26,8 +26,9 @@ import { h } from '../lib/util.js';
 import { availableFields, selectFields, verdict, cleanSignature } from '../share/card-fields.js';
 import { buildCardSvg, CARD_W, CARD_H } from '../share/card-svg.js';
 import { loadCardFonts } from '../share/fonts.js';
-import { svgToPNG, downloadBlob, shareBlob } from '../share/svg-to-png.js';
+import { svgToPNG, downloadBlob, shareBlob, exportScale } from '../share/svg-to-png.js';
 import { baseUrl, qrSvg, TITLE, TEXT } from './share.js';
+import { log, record } from '../lib/log.js';
 
 const FILENAME = 'kaaro-taken-snapshot.png';
 
@@ -63,14 +64,21 @@ export function initShareCard() {
     const mine = ++run;
     const pick = selectFields(profile, enabled());
     const signature = cleanSignature(nameInput.value);
+    const t0 = performance.now();
     const fontCss = await loadCardFonts();
+    const t1 = performance.now();
     const svg = buildCardSvg({
       rows: pick.rows, withheld: pick.withheld, est: profile.est,
       answered: profile.answered, total: profile.total, at: profile.at, signature, site, fontCss,
     });
+    const t2 = performance.now();
     let png;
-    try { png = await svgToPNG(svg, { width: CARD_W, height: CARD_H }); } catch (e) { if (mine === run) say(`Could not build the snapshot: ${e.message}`); return; }
-    if (mine !== run) return; // a newer selection is already on its way
+    try { png = await svgToPNG(svg, { width: CARD_W, height: CARD_H }); } catch (e) { log('share', 'snapshot render failed', { error: String(e?.message || e) }); if (mine === run) say(`Could not build the snapshot: ${e.message}`); return; }
+    const t3 = performance.now();
+    if (mine !== run) { log('share', 'snapshot render superseded by a newer selection', { run: mine }); return; }
+    const rec = { fontsMs: +(t1 - t0).toFixed(1), svgMs: +(t2 - t1).toFixed(1), pngMs: +(t3 - t2).toFixed(1), svgChars: svg.length, pngBytes: png.size, scale: exportScale(), rows: pick.rows.length, withheld: pick.withheld, signed: !!signature, at: Math.round(t3) }; // `signed` is a boolean: the name itself is never logged
+    record('card', rec);
+    log('share', 'snapshot rendered', rec);
     blob = png;
     if (url) URL.revokeObjectURL(url);
     url = URL.createObjectURL(png);
