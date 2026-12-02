@@ -56,11 +56,11 @@ export function downloadBlob(blob, filename) {
 }
 
 /** Web Share with the PNG attached when the browser can; otherwise download. Returns 'shared' | 'downloaded' | 'cancelled'. */
-export async function shareBlob(blob, { title, text, filename }) {
+export async function shareBlob(blob, { title, text, url, filename }) {
   const file = new File([blob], filename, { type: 'image/png' });
   if (navigator.share && navigator.canShare?.({ files: [file] })) {
     try {
-      await navigator.share({ title, text, files: [file] });
+      await navigator.share({ title, text, ...(url ? { url } : {}), files: [file] });
       return 'shared';
     } catch (err) {
       if (err?.name === 'AbortError') return 'cancelled';

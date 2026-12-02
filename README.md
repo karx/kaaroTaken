@@ -18,7 +18,7 @@ kaaroTaken is a static, client-only page that reads your browser the way ad-tech
 | **Exhibit 11 — How you move** | Live behaviour: time on page, idle time, cursor speed and jitter, scroll rhythm and reversals, tab attention, typing cadence (timing only) in an optional test box, and opt-in device motion (tremor and tilt). Sparklines update four times a second. |
 | **Verdict** | Combined SHA-256 fingerprint of the stable answers, estimated bits, "one in N" with the full method and caveats, a per-exhibit breakdown, the five most identifying answers, and what you can do about it. |
 | **Transparency** | Exactly what is computed, sent (nothing), stored (nothing), third parties (none), what the host still sees, how to check it yourself in DevTools, and a JSON download of your own file built in the browser. |
-| **Share** | The generic link and card (Web Share, copy link, locally generated QR, optional `?from=Name`) never contain the visitor's data. Separately, **Your card** builds a PNG of *your own* file in the tab, with a switch per line so you decide what goes on it. See *The share card*. |
+| **Pass it on** | One composer. **"They'll get their own file, not yours."** is a single subline, not a section header. The snapshot preview is the centrepiece; **Attach my snapshot** (on by default), **sign it** and **choose what shows** (only browser + OS on to start) sit beside it. One action row: **Share** (link always, plus the snapshot PNG when Attach is on and the browser can share files), **Copy link**, **Save PNG**, **QR**. The *link preview* is the generic OG image; *your snapshot* is the PNG you compose. See *The snapshot*. |
 
 ## Every signal
 
@@ -81,15 +81,23 @@ Notable details:
 - **Storage** is inspected, never written. The private-mode result is a labelled heuristic from quota size.
 - **Ad-block detection** uses a bait element with ad-like class names and checks whether a blocker hid it.
 
-## The share card
+## The snapshot (share)
 
-Once the file closes, the Share section offers **Your card**: a 1200 × 630 case-file image of your own results — the "one in N" headline, a verdict line, the bits estimate and up to 12 detail lines. It is optional, built in the tab, and never uploaded.
+**Names.** Two different things get shared, and the copy keeps them apart: the **link preview** is the static, generic image (`assets/og/`) that chat apps show when the link is pasted, the same for everyone; **your snapshot** is the PNG of *your own* results, made in the tab. (Signal cards in the file are a third thing and keep "card".) In code the snapshot lives in files still called `card-*` for history.
 
-**Per-field opt-out.** Every detail line is a switch (a real `<input type="checkbox">` in a `<label>`, so Space, Tab, label-click and screen readers work). All start **on**. Switch a line off and it is removed from the image, not blurred; the preview and the PNG are rebuilt from what's left. Lines: city, time zone, language, graphics card, fonts, screen, viewport, hardware, browser, connection, battery, and the first 16 characters of the combined fingerprint. Fields your browser doesn't expose (battery in Safari and Firefox, for one) aren't offered. "Show all" and "Hide all" are there for speed. The card shows how many details are withheld, never which, and draws one redaction bar so the gap reads as a choice.
+**Page order.** … → Verdict (ends with *What you can do about it* and one orange **Show someone their file** button) → **Pass it on** → **Transparency** (`#transparency`, linked from Pass it on as "How this stays private"; the anchor is unchanged).
+
+Once the file closes, **Pass it on** offers a snapshot: a 1200 × 630 case-file image of your own results — the "one in N" headline, a verdict line, the bits estimate and up to 12 detail lines. It is built in the tab and never uploaded.
+
+**Signature.** An optional name field (max 22 characters) prints "SIGNED — name" on the snapshot. `cleanSignature()` removes control, zero-width and bidi-override characters and angle brackets, collapses spaces and caps the length; the SVG builder escapes it again and caps it again. The name lives only in the input and the PNG: it is not in the link, not in any request, not stored (smoke test checks all three). There is no `?from=` link any more (it used to put a name in the URL); inbound `?from=` is ignored.
+
+**One composer.** There is one heading and one panel — no second title, no rule splitting the link from the snapshot. The preview is the centrepiece; **Attach my snapshot** (on by default; field defaults stay conservative: only the verdict and browser/OS start on), an optional signature and the line switches sit beside it (under it on a narrow screen). One action row: **Share**, **Copy link**, **Save PNG**, **QR**. The link always goes. Share attaches the snapshot PNG when Attach is on and the browser can share files, and sends the link alone otherwise (or if Attach is off). The Share button is hidden where there is no Web Share. On a narrow screen the action row sits directly under the preview, then the options, so it still reads as one flow.
+
+**Per-field opt-out.** Every detail line is a switch (a real `<input type="checkbox">` in a `<label>`, so Space, Tab, label-click and screen readers work). **Safe defaults:** the verdict is always on the snapshot (it isn't a switch), and *Browser and OS* is the only line that starts on; every other line starts **off** and you switch it on to add it. Switch a line off and it is removed from the image, not blurred; the preview and the PNG are rebuilt from what's left. Lines: city, time zone, language, graphics card, fonts, screen, viewport, hardware, browser, connection, battery, and the first 16 characters of the combined fingerprint. Fields your browser doesn't expose (battery in Safari and Firefox, for one) aren't offered. "Show all" and "Hide all" are there for speed. The snapshot shows how many details are withheld, never which, and draws one redaction bar so the gap reads as a choice.
 
 What each line contains is deliberately coarse: *City* is the last part of the time-zone name (no location is requested), *Time zone* is only the UTC offset (the city is its own switch), *Fonts* is a count, *Browser* is "Chrome 156 on Windows", not the User-Agent, *Fingerprint* is 16 of 64 characters.
 
-**"One in N" when fields are hidden.** It does **not** change. The card always carries the estimate computed from every signal the page read, and says so ("the estimate covers everything this page read, including the 3 details withheld"). Recomputing it from only the visible lines would turn the number into a gauge of what you hid (hide the GPU, watch the figure drop by about the GPU's weight). Keeping it fixed leaks nothing about which lines are off.
+**"One in N" when fields are hidden.** It does **not** change. The snapshot always carries the estimate computed from every signal the page read, and says so ("the estimate covers everything this page read, including the 3 details withheld"). Recomputing it from only the visible lines would turn the number into a gauge of what you hid (hide the GPU, watch the figure drop by about the GPU's weight). Keeping it fixed leaks nothing about which lines are off.
 
 **The SVG → PNG path.** There is no packaged kaaroShare library, so this follows the one real implementation in karx's repos, `karx/kaaroSessions` `experience/client-core.mjs` (`svgToPNG`, `downloadCard`, `shareCard`, introduced in commit `2f3f477` and described in that repo's `RFC-share-cards.md`): *pure assembler → pure SVG renderer → SVG string → `data:` URL → `Image` → `canvas.drawImage` → `canvas.toBlob('image/png')` → Web Share with the file, or `<a download>`*. kaaroTaken's port (`src/share/svg-to-png.js`) adds a size parameter, devicePixelRatio scaling and a font-decode guard; the differences are listed at the top of that file. No `html2canvas`, no screenshots, no libraries.
 
@@ -98,14 +106,14 @@ src/share/card-fields.js   FIELDS (the switchable lines), selectFields(), verdic
 src/share/card-svg.js      buildCardSvg(): pure; Register A tokens, esc() on every browser string
 src/share/fonts.js         reads IBM Plex Mono from /assets/fonts, inlines it as data: @font-face
 src/share/svg-to-png.js    svgToPNG(), downloadBlob(), shareBlob(): browser-only
-src/ui/share-card.js       the checklist, live preview, Save PNG / Share image
+src/ui/share-card.js       the whole "Pass it on" composer: attach, name, switches, live preview, Share / Copy link / Save PNG / QR
 tests/card.test.mjs        unit tests: filtering, escaping, layout fit, token drift, verdict wording
 ```
 
 - **Fonts.** An SVG drawn through an `<img>` can't load anything, not even same-origin fonts, so the 400/600/700 IBM Plex Mono weights are fetched from this site (allowed by the CSP), base64-encoded and put in the SVG's own `<style>`. If that fails the card falls back to Courier New, which has the same character width, so the layout doesn't break.
 - **Resolution.** The PNG is `max(2, ceil(devicePixelRatio))`× (capped at 3×): 2400 × 1260 on most screens. The SVG is vector, so this is a true render at that size.
 - **Preview = export.** The preview `<img>` is the PNG blob that Save and Share hand over. Regenerating takes roughly 20–30 ms on a desktop (measured in headless Chrome) and is debounced by 90 ms.
-- **Static and private.** CSP unchanged (`img-src 'self' data: blob:`). The share text and links stay generic; visitor data exists only in the PNG you build and send yourself.
+- **Static and private.** CSP unchanged (`img-src 'self' data: blob:`). The share text and the link stay generic; visitor data (and your signature) exist only in the PNG you build and send yourself.
 - **Not covered.** Safari is untested (the warm-up draw in `svgToPNG` is a precaution for a known data-URL-font quirk). The `CARD_W`/`CARD_H` size is fixed.
 
 ## Privacy stance
@@ -146,7 +154,7 @@ src/
     index.js            registry
   behaviour/tracker.js  live behaviour (in-memory only)
   lib/                  util (DOM helpers, text-only), hash (cyrb53, SHA-256), entropy model
-  ui/                   cards, meter, hero, live panel, verdict, transparency, share, share-card, reveal (redaction swipe), rail
+  ui/                   cards, meter, hero, live panel, verdict, transparency, share (link + QR helpers), share-card (the Pass it on flow), reveal (redaction swipe), rail
   share/                share card: fields + filtering, SVG builder, font inlining, SVG → PNG (see The share card)
 vendor/qrcode.mjs       qrcode-generator 2.0.4 by Kazuhiko Arase (MIT), unmodified
 assets/                 fonts (IBM Plex Mono, OFL), icons, OG image, probe.txt

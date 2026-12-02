@@ -4,7 +4,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FIELDS, availableFields, selectFields, verdict, describeUA, clean, crowdWords } from '../src/share/card-fields.js';
+import { FIELDS, availableFields, selectFields, verdict, describeUA, clean, crowdWords, cleanSignature, SIGNATURE_MAX } from '../src/share/card-fields.js';
 import { buildCardSvg, esc, wrap, TOKENS, CARD_W, CARD_H } from '../src/share/card-svg.js';
 
 const profile = (over = {}) => ({
@@ -28,7 +28,7 @@ const profile = (over = {}) => ({
   ...over,
 });
 const ALL = (p) => new Set(availableFields(p).map((f) => f.id));
-const svgOf = (p, enabled) => { const pick = selectFields(p, enabled); return buildCardSvg({ rows: pick.rows, withheld: pick.withheld, est: p.est, answered: p.answered, total: p.total, at: p.at, site: 'example.org/taken' }); };
+const svgOf = (p, enabled, signature = '') => { const pick = selectFields(p, enabled); return buildCardSvg({ rows: pick.rows, withheld: pick.withheld, est: p.est, answered: p.answered, total: p.total, at: p.at, signature, site: 'example.org/taken' }); };
 
 test('every card field has an id, a label and a hint, and ids are unique', () => {
   for (const f of FIELDS) assert.ok(f.id && f.label && f.hint, f.id);
@@ -173,4 +173,62 @@ test('card colours match styles/tokens.css (Register A)', () => {
   const v = (name) => css.match(new RegExp(`--k-${name}:\\s*(#[0-9a-fA-F]{6})`))[1].toLowerCase();
   const map = { bg: 'bg', panel: 'panel', card: 'card', border: 'border', borderStrong: 'border-strong', accent: 'accent', label: 'label', data: 'data', select: 'select', geo: 'geo', dimText: 'dim-text', body: 'body', err: 'err' };
   for (const [k, cssName] of Object.entries(map)) assert.equal(TOKENS[k].toLowerCase(), v(cssName), k);
+});
+
+test('cleanSignature: text only, capped, no invisible or bidi characters', () => {
+  assert.equal(cleanSignature('  Kartik  '), 'Kartik');
+  assert.equal(cleanSignature('Ka\u200brtik\u202e'), 'Kartik', 'zero-width and bidi override removed');
+  assert.equal(cleanSignature('A\u0000B\nC\t D'), 'AB C D');
+  assert.equal(cleanSignature('<script>alert("x")</script>'), 'scriptalert(x)/script'.slice(0, SIGNATURE_MAX));
+  assert.equal(cleanSignature('x'.repeat(100)).length, SIGNATURE_MAX);
+  assert.equal(cleanSignature(null), '');
+  assert.equal(cleanSignature(undefined), '');
+  assert.equal(cleanSignature('   '), '');
+  assert.equal(cleanSignature('Zoë'), 'Zoë');
+  assert.equal(cleanSignature('Zoe\u0308'), 'Zoë', 'normalised to NFC');
+});
+
+test('the signature is printed on the card, escaped, and absent when empty', () => {
+  const p = profile();
+  const unsigned = svgOf(p, ALL(p));
+  assert.ok(!unsigned.includes('SIGNED'));
+  const signed = svgOf(p, ALL(p), 'Kartik');
+  assert.ok(signed.includes('SIGNED') && signed.includes('>Kartik<'));
+  const evil = svgOf(p, ALL(p), '</text><script>1</script>&"');
+  assert.ok(!evil.includes('<script') && !evil.includes('</text><script'), 'no markup injected via the name');
+  const long = svgOf(p, ALL(p), 'W'.repeat(80));
+  assert.ok(long.includes('W'.repeat(SIGNATURE_MAX)) && !long.includes('W'.repeat(SIGNATURE_MAX + 1)), 'builder caps the name even if the caller did not');
+});
+
+test('the signature does not move one-in-N, the bits or the field filtering', () => {
+  const p = profile();
+  const num = (svg) => svg.match(/font-size="60"[^>]*>([^<]+)</)[1];
+  assert.equal(num(svgOf(p, ALL(p), 'Kartik')), num(svgOf(p, ALL(p))));
+  const hidden = svgOf(p, new Set(['language']), 'Kartik');
+  assert.ok(!hidden.includes('Calcutta') && hidden.includes('en-IN, hi, en'));
+});
+
+test('the signature fits left of the divider (20px bold monospace = 12px per character)', () => {
+  const sx = 56 + 236;
+  assert.ok(sx + SIGNATURE_MAX * 12 <= 580, 'name would cross the divider');
+});
+
+test('safe defaults: only browser and OS start on; the verdict is always on the card', async () => {
+  const { DEFAULT_ON } = await import('../src/share/card-fields.js');
+  assert.deepEqual([...DEFAULT_ON], ['browser']);
+  const p = profile();
+  const flagged = availableFields(p).filter((f) => f.defaultOn).map((f) => f.id);
+  assert.deepEqual(flagged, ['browser']);
+  // A card built from the defaults shows one line, withholds the rest, and still carries the verdict + estimate.
+  const pick = selectFields(p, DEFAULT_ON);
+  assert.equal(pick.rows.length, 1);
+  assert.equal(pick.withheld, availableFields(p).length - 1);
+  const svg = svgOf(p, DEFAULT_ON);
+  assert.match(svg, /Chrome 156 on Windows/);
+  assert.ok(!/Calcutta|RTX 3060|ab12cd34ef56ab78/.test(svg), 'nothing opt-in leaks onto the default snapshot');
+  assert.match(svg.replace(/<[^>]+>/g, ' ').replace(/\s+/g, ' '), /withheld from this snapshot|snapshot\./);
+});
+
+test('browser line is labelled as browser and OS', () => {
+  assert.equal(FIELDS.find((f) => f.id === 'browser').label, 'Browser and OS');
 });

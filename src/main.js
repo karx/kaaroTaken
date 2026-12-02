@@ -20,7 +20,6 @@ import { initHero, setQuestions, setFact, setFileNo } from './ui/hero.js';
 import { initLive } from './ui/live.js';
 import { renderVerdict } from './ui/verdict.js';
 import { renderComputed, enableDownload, initPrint } from './ui/transparency.js';
-import { initShare, baseUrl } from './ui/share.js';
 import { initShareCard } from './ui/share-card.js';
 import { createRail } from './ui/rail.js';
 import { initMessaging } from './ui/messaging.js';
@@ -38,8 +37,7 @@ const dossier = buildExhibits(document.getElementById('exhibits'), document.getE
 meter.setTotal(SIGNALS.length);
 renderComputed(SIGNALS, GROUPS);
 initLive(tracker);
-initShare();
-const shareCard = initShareCard({ site: new URL(baseUrl()).host + new URL(baseUrl()).pathname.replace(/\/$/, '') });
+const shareCard = initShareCard();
 initPrint();
 const rail = createRail(GROUPS, document.getElementById('file'));
 const messaging = initMessaging();
